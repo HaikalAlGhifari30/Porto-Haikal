@@ -126,6 +126,9 @@ export async function parseAndUploadCertificateFile(formData: FormData) {
       if (/BNSP|Badan Nasional Sertifikasi Profesi|LSP/i.test(text)) {
         extractedData.issuer = "Badan Nasional Sertifikasi Profesi (BNSP)";
         extractedData.badge = "Sertifikasi Kompetensi Nasional";
+      } else if (/NEMORA|Security Awareness/i.test(text)) {
+        extractedData.issuer = "Nemora Academy Training — Security Awareness Platform";
+        extractedData.badge = "Verified Completion · Grade A+ (98%)";
       } else if (/Cisco|Networking Academy/i.test(text)) {
         extractedData.issuer = "Cisco Networking Academy";
         extractedData.badge = "International Certification";
@@ -151,7 +154,9 @@ export async function parseAndUploadCertificateFile(formData: FormData) {
       }
 
       // --- Title Extraction ---
-      if (/Junior Web Programmer/i.test(text)) {
+      if (/Security Awareness/i.test(text)) {
+        extractedData.title = "Security Awareness Training & Competency Evaluation";
+      } else if (/Junior Web Programmer/i.test(text)) {
         extractedData.title = "Junior Web Programmer";
       } else if (/CCNA|Introduction to Networks/i.test(text)) {
         extractedData.title = "CCNA: Introduction to Networks";

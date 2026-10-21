@@ -118,6 +118,23 @@ export function AboutSectionClient({
 
   const defaultCertificates = [
     {
+      title: isEn ? "Security Awareness Training & Competency Evaluation" : "Security Awareness Training & Competency Evaluation",
+      titleEn: "Security Awareness Training & Competency Evaluation",
+      issuer: "Nemora Academy Training — Security Awareness Platform",
+      issuerEn: "Nemora Academy Training — Security Awareness Platform",
+      period: isEn ? "15 Oct 2026" : "15 Okt 2026",
+      periodEn: "15 Oct 2026",
+      description: isEn
+        ? "Official Certificate of Achievement for completing the comprehensive Security Awareness Training & Competency Evaluation program (Certificate ID: NA-2026-F2C18929). Achieved Passed - Excellent with Grade A+ and 98% overall score. Mastered digital threat identification & cyber hygiene: Malware & Ransomware (100%), Network & Wi-Fi (100%), Password (100%), Multi-Factor Authentication/MFA (100%), Data Privacy (98%), and Phishing (96%)."
+        : "Sertifikat pencapaian resmi kelulusan Security Awareness Training & Competency Evaluation program (Certificate ID: NA-2026-F2C18929). Meraih predikat Passed - Excellent dengan Grade A+ dan skor keseluruhan 98%. Menguasai materi identifikasi ancaman digital & cyber hygiene: Malware & Ransomware (100%), Jaringan & Wi-Fi (100%), Password (100%), Multi-Factor Authentication/MFA (100%), Data Privacy (98%), dan Phishing (96%).",
+      descriptionEn: "Official Certificate of Achievement for completing the comprehensive Security Awareness Training & Competency Evaluation program (Certificate ID: NA-2026-F2C18929). Achieved Passed - Excellent with Grade A+ and 98% overall score. Mastered digital threat identification & cyber hygiene: Malware & Ransomware (100%), Network & Wi-Fi (100%), Password (100%), Multi-Factor Authentication/MFA (100%), Data Privacy (98%), and Phishing (96%).",
+      badge: "Verified Completion · Grade A+ (98%)",
+      badgeEn: "Verified Completion · Grade A+ (98%)",
+      credentialUrl: "https://portal.nemosecurity.com/verify/ChOQVkHtyyWpqir4ybgndQ",
+      imageUrl: "/uploads/certificates/nemora-security-awareness.png",
+      order: 1,
+    },
+    {
       title: isEn ? "Junior Web Developer (BNSP Certified)" : "Pengembang Web Pratama (Junior Web Developer)",
       titleEn: "Junior Web Developer (BNSP Certified)",
       issuer: isEn ? "Indonesian Professional Certification Authority (BNSP) — LSP Teknologi Digital" : "Badan Nasional Sertifikasi Profesi (BNSP) — LSP Teknologi Digital",
@@ -132,6 +149,7 @@ export function AboutSectionClient({
       badgeEn: "BNSP National Competency",
       imageUrl: "/uploads/certificates/bnsp-junior-web-developer-certificate.png",
       secondaryImageUrl: "/uploads/certificates/bnsp-junior-web-developer-units.png",
+      order: 2,
     },
     {
       title: isEn ? "English Proficiency Test (Score: 407)" : "Tes Kemahiran Bahasa Inggris (Skor: 407)",
@@ -147,21 +165,7 @@ export function AboutSectionClient({
       badge: isEn ? "English Proficiency Test" : "Tes Kemahiran Bahasa Inggris",
       badgeEn: "English Proficiency Test",
       imageUrl: "/uploads/certificates/unikom-english-proficiency-test.png",
-    },
-    {
-      title: "CCNAv7: Introduction to Networks",
-      titleEn: "CCNAv7: Introduction to Networks",
-      issuer: "Cisco Networking Academy",
-      issuerEn: "Cisco Networking Academy",
-      period: "15 Feb 2023",
-      periodEn: "15 Feb 2023",
-      description: isEn
-        ? "Official Completion Certificate from Cisco Networking Academy program signed by Director Lynn Bloomer. Mastered computer network architecture, data communication protocols, IPv4/IPv6 subnetting, ethernet switching, and network security fundamentals."
-        : "Sertifikat Kelulusan Resmi Cisco Networking Academy disahkan oleh Director Lynn Bloomer. Menguasai arsitektur jaringan komputer, protokol komunikasi data, subnetting IPv4/IPv6, ethernet switching, serta fondasi keamanan jaringan.",
-      descriptionEn: "Official Completion Certificate from Cisco Networking Academy program signed by Director Lynn Bloomer. Mastered computer network architecture, data communication protocols, IPv4/IPv6 subnetting, ethernet switching, and network security fundamentals.",
-      badge: isEn ? "Cisco Certified" : "Sertifikasi Resmi Cisco",
-      badgeEn: "Cisco Certified",
-      imageUrl: "/uploads/certificates/cisco-ccnav7-certificate.png",
+      order: 3,
     },
     {
       title: isEn ? "MSIB Batch 4: Independent Study Android Mobile Development" : "MSIB Batch 4: Studi Independen Android Mobile Development",
@@ -178,6 +182,23 @@ export function AboutSectionClient({
       badgeEn: "MSIB Kampus Merdeka",
       imageUrl: "/uploads/certificates/msib-infinite-learning-android-certificate.png",
       secondaryImageUrl: "/uploads/certificates/msib-infinite-learning-android-transcript-1.png",
+      order: 4,
+    },
+    {
+      title: "CCNAv7: Introduction to Networks",
+      titleEn: "CCNAv7: Introduction to Networks",
+      issuer: "Cisco Networking Academy",
+      issuerEn: "Cisco Networking Academy",
+      period: "15 Feb 2023",
+      periodEn: "15 Feb 2023",
+      description: isEn
+        ? "Official Completion Certificate from Cisco Networking Academy program signed by Director Lynn Bloomer. Mastered computer network architecture, data communication protocols, IPv4/IPv6 subnetting, ethernet switching, and network security fundamentals."
+        : "Sertifikat Kelulusan Resmi Cisco Networking Academy disahkan oleh Director Lynn Bloomer. Menguasai arsitektur jaringan komputer, protokol komunikasi data, subnetting IPv4/IPv6, ethernet switching, serta fondasi keamanan jaringan.",
+      descriptionEn: "Official Completion Certificate from Cisco Networking Academy program signed by Director Lynn Bloomer. Mastered computer network architecture, data communication protocols, IPv4/IPv6 subnetting, ethernet switching, and network security fundamentals.",
+      badge: isEn ? "Cisco Certified" : "Sertifikasi Resmi Cisco",
+      badgeEn: "Cisco Certified",
+      imageUrl: "/uploads/certificates/cisco-ccnav7-certificate.png",
+      order: 5,
     },
   ];
 
@@ -217,7 +238,35 @@ export function AboutSectionClient({
   ];
 
   const eduItems = educations.length > 0 ? educations : defaultEducations;
-  const certItems = certificates.length > 0 ? certificates : defaultCertificates;
+  
+  // Sort certItems from newest to oldest
+  const rawCertItems = certificates.length > 0 ? certificates : defaultCertificates;
+  const certItems = [...rawCertItems].sort((a: any, b: any) => {
+    // Priority 1: If explicit order is specified, smaller order is newer (1 = newest)
+    if (typeof a.order === "number" && typeof b.order === "number" && a.order !== b.order) {
+      return a.order - b.order;
+    }
+    // Priority 2: Extract date for chronological comparison (newest date first)
+    const getCertScore = (c: any) => {
+      const p = `${c.period || ""} ${c.periodEn || ""}`.toLowerCase();
+      const yrMatch = p.match(/\b(20\d{2})\b/);
+      const yr = yrMatch ? parseInt(yrMatch[1], 10) : 0;
+      let mo = 1;
+      const moMap: [RegExp, number][] = [
+        [/des|dec/i, 12], [/nov|nop/i, 11], [/okt|oct/i, 10], [/sep/i, 9],
+        [/agu|ags|aug/i, 8], [/jul/i, 7], [/jun/i, 6], [/mei|may/i, 5],
+        [/apr/i, 4], [/mar/i, 3], [/feb/i, 2], [/jan/i, 1]
+      ];
+      for (const [re, val] of moMap) {
+        if (re.test(p)) { mo = val; break; }
+      }
+      const dayMatch = p.match(/\b(\d{1,2})\s+(?:jan|feb|mar|apr|mei|may|jun|jul|agu|ags|aug|sep|okt|oct|nov|des|dec)/i);
+      const dy = dayMatch ? parseInt(dayMatch[1], 10) : 1;
+      return yr * 10000 + mo * 100 + dy;
+    };
+    return getCertScore(b) - getCertScore(a);
+  });
+
   const orgItems = organizations.length > 0 ? organizations : defaultOrgs;
   const getModalPagesList = (cert: any) => {
     if (!cert) return [];
@@ -494,7 +543,9 @@ export function AboutSectionClient({
                       const bdg = isEn && cert.badgeEn ? cert.badgeEn : cert.badge;
 
                       const imgUrl = cert.imageUrl || (
-                        (cert.title?.includes("MSIB") || cert.issuer?.includes("Infinite Learning"))
+                        (cert.title?.includes("Security Awareness") || cert.title?.includes("Nemora") || cert.issuer?.includes("Nemora") || cert.issuer?.includes("NEMORA"))
+                          ? "/uploads/certificates/nemora-security-awareness.png"
+                          : (cert.title?.includes("MSIB") || cert.issuer?.includes("Infinite Learning"))
                           ? "/uploads/certificates/msib-infinite-learning-android-certificate.png"
                           : (cert.title?.includes("Junior Web") || cert.issuer?.includes("BNSP"))
                           ? "/uploads/certificates/bnsp-junior-web-developer-certificate.png"
@@ -852,7 +903,9 @@ export function AboutSectionClient({
                     {/* PDF Download Button */}
                     <a
                       href={
-                        selectedCert.title?.includes("MSIB") || selectedCert.issuer?.includes("Infinite Learning")
+                        (selectedCert.title?.includes("Security Awareness") || selectedCert.issuer?.includes("Nemora") || selectedCert.issuer?.includes("NEMORA"))
+                          ? "/uploads/certificates/nemora-security-awareness.pdf"
+                          : selectedCert.title?.includes("MSIB") || selectedCert.issuer?.includes("Infinite Learning")
                           ? "/uploads/certificates/msib-infinite-learning-android-certificate.pdf"
                           : selectedCert.title?.includes("English") || selectedCert.title?.includes("Proficiency") || selectedCert.issuer?.includes("Language Center")
                           ? "/uploads/certificates/unikom-english-proficiency-test.pdf"
@@ -867,6 +920,18 @@ export function AboutSectionClient({
                       <BookOpen className="w-3.5 h-3.5" />
                       <span>{isEn ? "DOWNLOAD PDF" : "UNDUH PDF"}</span>
                     </a>
+
+                    {selectedCert.credentialUrl && (
+                      <a
+                        href={selectedCert.credentialUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-3 py-1.5 border-2 border-black dark:border-white bg-[#3B82F6] hover:bg-blue-500 text-white font-sans text-xs font-black tracking-wider uppercase shadow-retro-xs btn-retro flex items-center gap-1.5"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>{isEn ? "VERIFY ONLINE" : "VERIFIKASI ONLINE"}</span>
+                      </a>
+                    )}
 
                     <a
                       href={currentModalImgUrl}

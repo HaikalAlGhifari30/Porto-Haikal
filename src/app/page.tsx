@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { PortfolioSceneContainer } from "@/components/portfolio-scene-container";
 
 export const dynamic = "force-dynamic";
-// Revalidate certificates order: 1. BNSP JWD, 2. TOEFL English Test, 3. Cisco CCNAv7, 4. MSIB Batch 4
+// Revalidate certificates order (newest to oldest): 1. Nemora Security Awareness (2026), 2. BNSP JWD (2025), 3. UNIKOM English Test (2024), 4. MSIB Batch 4 (2023), 5. Cisco CCNAv7 (2023)
 export const revalidate = 0;
 export default async function Home() {
     const [settings, projects, skills, experiences, educations, organizations, certificates] = await Promise.all([

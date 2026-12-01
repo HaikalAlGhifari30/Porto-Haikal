@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,8 +28,19 @@ import { HeroPhotoCarousel } from "@/components/hero-photo-carousel";
 import { compressImage } from "@/lib/compress-image";
 
 export function ProfilePhotoSettingsForm({ settings }: { settings: any }) {
+  const router = useRouter();
   const [photos, setPhotos] = useState<string[]>(() => parseProfilePhotos(settings?.heroBannerUrl));
   const [cvLink, setCvLink] = useState(settings?.heroCtaLink || "/cv-haikal-al-ghifari.pdf");
+
+  useEffect(() => {
+    setPhotos(parseProfilePhotos(settings?.heroBannerUrl));
+  }, [settings?.heroBannerUrl]);
+
+  useEffect(() => {
+    if (settings?.heroCtaLink) {
+      setCvLink(settings.heroCtaLink);
+    }
+  }, [settings?.heroCtaLink]);
 
   const [newUrlInput, setNewUrlInput] = useState("");
   const [isUploading, setIsUploading] = useState(false);
@@ -50,10 +62,10 @@ export function ProfilePhotoSettingsForm({ settings }: { settings: any }) {
     try {
       for (let i = 0; i < files.length; i++) {
         let file = files[i];
-        
-        // Client-side compress to ~300KB for lightning speed and 0 server crashes
+
+        // Client-side compress to ~150-250KB for fast upload & safe fallback
         try {
-          file = await compressImage(file, 1600, 2000, 0.85);
+          file = await compressImage(file, 1000, 1250, 0.82);
         } catch (compErr) {
           console.warn("Client compression skipped:", compErr);
         }
@@ -228,10 +240,24 @@ export function ProfilePhotoSettingsForm({ settings }: { settings: any }) {
 
   const handleOpenConfirm = (e: React.FormEvent) => {
     e.preventDefault();
-    if (photos.length === 0) {
+    if (isUploading || isUploadingCv) {
+      toast.error("Tunggu hingga proses unggah selesai!");
+      return;
+    }
+
+    const pendingUrl = newUrlInput.trim();
+    const effectivePhotos = pendingUrl ? [...photos, pendingUrl] : photos;
+
+    if (effectivePhotos.length === 0) {
       toast.error("Minimal harus ada 1 foto profil!");
       return;
     }
+
+    if (pendingUrl) {
+      setPhotos(effectivePhotos);
+      setNewUrlInput("");
+    }
+
     setIsConfirmOpen(true);
   };
 
@@ -242,9 +268,11 @@ export function ProfilePhotoSettingsForm({ settings }: { settings: any }) {
 
       // 1. Try resilient API route first (supports LAN, mobile, no CSRF/size blocking)
       let apiSuccess = false;
+      let savedSettings: { heroBannerUrl?: string | null; heroCtaLink?: string | null } | null = null;
       try {
         const res = await fetch("/api/settings/profile-photos", {
           method: "POST",
+          cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             heroBannerUrl: serialized,
@@ -256,6 +284,7 @@ export function ProfilePhotoSettingsForm({ settings }: { settings: any }) {
           const data = await res.json();
           if (data.success) {
             apiSuccess = true;
+            savedSettings = data.settings || null;
           }
         }
       } catch (apiErr) {
@@ -272,6 +301,14 @@ export function ProfilePhotoSettingsForm({ settings }: { settings: any }) {
         await updateSettings(formData);
       }
 
+      if (savedSettings?.heroBannerUrl) {
+        setPhotos(parseProfilePhotos(savedSettings.heroBannerUrl));
+      }
+      if (savedSettings?.heroCtaLink) {
+        setCvLink(savedSettings.heroCtaLink);
+      }
+
+      router.refresh();
       toast.success("Foto profil & dokumen CV berhasil disimpan!");
       setIsConfirmOpen(false);
     } catch (error: any) {
@@ -365,7 +402,7 @@ export function ProfilePhotoSettingsForm({ settings }: { settings: any }) {
                   const isPrimary = idx === 0;
                   return (
                     <div
-                      key={idx}
+                      key={`${idx}-${url.slice(0, 48)}`}
                       className={cn(
                         "p-2.5 sm:p-3 border-2 border-black dark:border-white flex flex-col gap-2.5 transition-all",
                         isPrimary
@@ -538,7 +575,8 @@ export function ProfilePhotoSettingsForm({ settings }: { settings: any }) {
         <div className="flex justify-end pt-2 pb-6">
           <Button
             type="submit"
-            className="w-full sm:w-auto h-12 px-6 sm:px-8 rounded-none bg-[#FACC15] hover:bg-yellow-300 text-black font-pixel font-black text-xs sm:text-sm tracking-wide uppercase border-2 border-black dark:border-white shadow-retro btn-retro active:scale-95 cursor-pointer"
+            disabled={isUploading || isUploadingCv || isSaving}
+            className="w-full sm:w-auto h-12 px-6 sm:px-8 rounded-none bg-[#FACC15] hover:bg-yellow-300 text-black font-pixel font-black text-xs sm:text-sm tracking-wide uppercase border-2 border-black dark:border-white shadow-retro btn-retro active:scale-95 cursor-pointer disabled:opacity-50"
           >
             <Save className="w-4 h-4 mr-2" /> Simpan Semua Pengaturan Foto & CV
           </Button>

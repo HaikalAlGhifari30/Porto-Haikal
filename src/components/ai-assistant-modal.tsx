@@ -18,6 +18,74 @@ interface AIAssistantModalProps {
   settings?: any;
 }
 
+function parseInlineMarkdown(text: string) {
+  // Split by bold (**text**) and italic (*text*)
+  const parts = text.split(/(\*\*.*?\*\*|\*.*?\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return (
+        <strong key={i} className="font-black text-black dark:text-[#FACC15]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("*") && part.endsWith("*")) {
+      return (
+        <em key={i} className="italic text-zinc-700 dark:text-zinc-300">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    return part;
+  });
+}
+
+function FormattedMessage({ text }: { text: string }) {
+  const lines = text.split("\n");
+
+  return (
+    <div className="space-y-1.5 font-sans text-xs leading-relaxed">
+      {lines.map((line, idx) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          return <div key={idx} className="h-1.5" />;
+        }
+
+        const isBullet = trimmed.startsWith("•") || trimmed.startsWith("-");
+        const isNumbered = /^[0-9]+\.\s/.test(trimmed);
+        const bulletChar = isBullet ? "•" : null;
+        const numberPrefix = isNumbered ? trimmed.match(/^[0-9]+\./)?.[0] : null;
+
+        let content = trimmed;
+        if (isBullet) {
+          content = trimmed.replace(/^[•\-]\s*/, "");
+        } else if (isNumbered) {
+          content = trimmed.replace(/^[0-9]+\.\s*/, "");
+        }
+
+        if (isBullet || isNumbered) {
+          return (
+            <div key={idx} className="flex items-start gap-1.5 pl-0.5">
+              <span className="text-[#EAB308] dark:text-[#FACC15] font-black shrink-0 mt-0.5 text-xs font-mono">
+                {bulletChar || numberPrefix}
+              </span>
+              <span className="flex-1 text-zinc-900 dark:text-zinc-100">
+                {parseInlineMarkdown(content)}
+              </span>
+            </div>
+          );
+        }
+
+        return (
+          <p key={idx} className="text-zinc-900 dark:text-zinc-100">
+            {parseInlineMarkdown(trimmed)}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AIAssistantModal({ settings }: AIAssistantModalProps) {
   const { lang } = useSafeLang();
   const isEn = lang === "en";
@@ -204,13 +272,13 @@ export function AIAssistantModal({ settings }: AIAssistantModalProps) {
                 >
                   <div
                     className={cn(
-                      "p-3 border-2 border-black dark:border-white whitespace-pre-line leading-relaxed shadow-retro-xs font-mono text-xs font-medium",
+                      "p-3 border-2 border-black dark:border-white leading-relaxed shadow-retro-xs text-xs",
                       msg.sender === "user"
-                        ? "bg-[#FACC15] text-black font-bold"
-                        : "bg-white dark:bg-[#0E1217] text-black dark:text-white"
+                        ? "bg-[#FACC15] text-black font-sans font-bold whitespace-pre-line"
+                        : "bg-white dark:bg-[#0E1217] text-zinc-900 dark:text-zinc-100 font-sans"
                     )}
                   >
-                    {msg.text}
+                    {msg.sender === "user" ? msg.text : <FormattedMessage text={msg.text} />}
                   </div>
 
                   {/* Contact Buttons */}

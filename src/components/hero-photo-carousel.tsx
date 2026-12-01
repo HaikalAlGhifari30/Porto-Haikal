@@ -83,7 +83,7 @@ export function HeroPhotoCarousel({
 
       {/* ── 8-Bit Arcade Cartridge Outer Frame ── */}
       <div className="relative border-3 border-black dark:border-white shadow-retro-md sm:shadow-retro-lg bg-[#FAF6ED] dark:bg-[#0E1217] p-1.5 sm:p-2">
-        
+
         {/* Retro 4-Corner Decorative L-Brackets */}
         <div className="absolute -top-[3px] -left-[3px] w-2.5 h-2.5 border-t-4 border-l-4 border-black dark:border-[#EDE4D0] pointer-events-none z-20" />
         <div className="absolute -top-[3px] -right-[3px] w-2.5 h-2.5 border-t-4 border-r-4 border-black dark:border-[#EDE4D0] pointer-events-none z-20" />
@@ -111,7 +111,7 @@ export function HeroPhotoCarousel({
         <div className="relative aspect-[4/5] overflow-hidden border-2 border-black dark:border-white/60 bg-black">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={currentPhoto}
+              key={`${currentIndex}-${currentPhoto.slice(0, 64)}`}
               initial={{ opacity: 0, x: direction === "next" ? 25 : -25 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: direction === "next" ? -25 : 25 }}

@@ -2,16 +2,16 @@
 
 import { useState } from "react";
 import { Plus, Search, Image as ImageIcon, SearchX } from "lucide-react";
-import { Gallery } from "@prisma/client";
+import { GalleryItemData } from "@/actions/gallery";
 import { GalleryCard } from "./gallery-card";
 import { GalleryFormModal } from "./gallery-form-modal";
 
 interface GalleryCmsProps {
-    items: Gallery[];
+    items: GalleryItemData[];
 }
 
 export function GalleryCms({ items: initialItems }: GalleryCmsProps) {
-    const [items, setItems] = useState<Gallery[]>(initialItems);
+    const [items, setItems] = useState<GalleryItemData[]>(initialItems);
     const [searchQuery, setSearchQuery] = useState("");
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);

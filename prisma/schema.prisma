@@ -302,14 +302,23 @@ model BusinessSector {
 }
 
 model Gallery {
-  id          String   @id @default(cuid())
-  title       String
-  category    String
-  imageUrl    String
-  order       Int      @default(0)
-  isVisible   Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String   @id @default(cuid())
+  title         String
+  titleEn       String?
+  category      String
+  categoryEn    String?
+  description   String?
+  descriptionEn String?
+  date          String?
+  dateEn        String?
+  location      String?
+  locationEn    String?
+  tags          String?
+  imageUrl      String
+  order         Int      @default(0)
+  isVisible     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 model Certificate {

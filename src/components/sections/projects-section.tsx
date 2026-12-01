@@ -255,7 +255,7 @@ export function ProjectsSection({ projects = [], onNavigateScene }: ProjectsSect
               onClick={() => onNavigateScene(5)}
               className="px-6 py-3 bg-[#FACC15] hover:bg-yellow-300 text-black font-pixel text-xs sm:text-sm font-black uppercase border-2 border-black dark:border-white shadow-retro btn-retro transition-all flex items-center gap-2.5 cursor-pointer"
             >
-              <span>{isEn ? "NEXT: GET IN TOUCH" : "SELANJUTNYA: HUBUNGI SAYA"}</span>
+              <span>{isEn ? "NEXT: GALLERY" : "SELANJUTNYA: GALERI FOTO"}</span>
               <ChevronRight className="w-4 h-4 stroke-[3]" />
             </button>
           </div>

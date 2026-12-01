@@ -19,6 +19,7 @@ const dictionary: Record<Language, Record<string, string>> = {
         'nav.skills': 'Keahlian',
         'nav.experience': 'Pengalaman',
         'nav.projects': 'Proyek',
+        'nav.gallery': 'Galeri',
         'nav.education': 'Pendidikan',
         'nav.organization': 'Organisasi',
         'nav.contact': 'Kontak',
@@ -81,6 +82,10 @@ const dictionary: Record<Language, Record<string, string>> = {
         'section.org.subtitle': 'Kolaborasi & Koordinasi',
         'section.org.desc': 'Pengalaman berorganisasi dan mengordinasikan tim secara efektif dalam kegiatan teknologi.',
 
+        'section.gallery': 'Galeri Dokumentasi & Kegiatan',
+        'section.gallery.subtitle': 'Documentation & Moments',
+        'section.gallery.desc': 'Dokumentasi kegiatan, pengujian sistem, workshop, dan momen kolaborasi tim Haikal Al Ghifari.',
+
         'section.contact': 'Hubungi Saya',
         'section.contact.subtitle': 'Get In Touch',
         'section.contact.desc': 'Saat ini saya terbuka untuk peluang baru. Baik Anda memiliki proyek atau sekadar ingin terhubung, jangan ragu untuk menghubungi!',
@@ -120,6 +125,7 @@ const dictionary: Record<Language, Record<string, string>> = {
         'nav.skills': 'Skills',
         'nav.experience': 'Experience',
         'nav.projects': 'Projects',
+        'nav.gallery': 'Gallery',
         'nav.education': 'Education',
         'nav.organization': 'Organization',
         'nav.contact': 'Contact',
@@ -186,6 +192,10 @@ const dictionary: Record<Language, Record<string, string>> = {
         'section.org': 'Organizational & Leadership Experience',
         'section.org.subtitle': 'Collaboration & Teamwork',
         'section.org.desc': 'Active leadership involvement and experience coordinating team members in tech initiatives.',
+
+        'section.gallery': 'Activity & Documentation Gallery',
+        'section.gallery.subtitle': 'Documentation & Moments',
+        'section.gallery.desc': 'Visual documentation of work milestones, system testing, team collaboration, and professional events.',
 
         'section.contact': 'Get In Touch',
         'section.contact.subtitle': 'Contact',

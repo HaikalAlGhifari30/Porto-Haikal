@@ -108,7 +108,8 @@ export function Navbar({ settings, activeSceneIndex = 0, onNavigateScene }: Navb
     { sceneIdx: 2, href: "#skills", label: translate('nav.skills', 'SKILLS') },
     { sceneIdx: 3, href: "#experience", label: translate('nav.experience', 'EXPERIENCE') },
     { sceneIdx: 4, href: "#projects", label: translate('nav.projects', 'PROJECTS') },
-    { sceneIdx: 5, href: "#contact", label: translate('nav.contact', 'CONTACT') },
+    { sceneIdx: 5, href: "#gallery", label: translate('nav.gallery', 'GALLERY') },
+    { sceneIdx: 6, href: "#contact", label: translate('nav.contact', 'CONTACT') },
   ];
 
   const handleNavClick = (idx: number, e?: React.MouseEvent) => {

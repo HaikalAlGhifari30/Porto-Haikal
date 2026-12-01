@@ -3,6 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AboutSettingsForm } from "@/components/cms/about-settings-form";
 import { Lightbulb } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export const metadata = {
     title: "Hero & Bio (About Me) | CMS",
 };

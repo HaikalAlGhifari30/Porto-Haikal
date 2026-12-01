@@ -18,14 +18,15 @@ export function FooterClient({ settings, onNavigateScene }: FooterClientProps) {
   const instagramUrl = settings?.instagram || "https://www.instagram.com/alghfri_bhren/";
   const emailUrl = settings?.email || "alghifaribahren03@gmail.com";
 
-  // 6 Main Sections matching Header Navbar
+  // 7 Main Sections matching Header Navbar
   const navItems = [
     { sceneIdx: 0, label: t('nav.home') },
     { sceneIdx: 1, label: t('nav.about') },
     { sceneIdx: 2, label: t('nav.skills') },
     { sceneIdx: 3, label: t('nav.experience') },
     { sceneIdx: 4, label: t('nav.projects') },
-    { sceneIdx: 5, label: t('nav.contact') },
+    { sceneIdx: 5, label: t('nav.gallery') },
+    { sceneIdx: 6, label: t('nav.contact') },
   ];
 
   const handleNavClick = (idx: number, e: React.MouseEvent) => {

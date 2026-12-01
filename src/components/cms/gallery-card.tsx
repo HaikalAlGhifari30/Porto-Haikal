@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Gallery } from "@prisma/client";
-import { Edit2, Eye, EyeOff, Trash2, Loader2, AlertTriangle } from "lucide-react";
+import { GalleryItemData } from "@/actions/gallery";
+import { Edit2, Eye, EyeOff, Trash2, Loader2, AlertTriangle, Calendar, MapPin } from "lucide-react";
 import { deleteGalleryItem, updateGalleryItem } from "@/actions/gallery";
 import { GalleryFormModal } from "./gallery-form-modal";
 import { toast } from "sonner";
@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 
 interface GalleryCardProps {
-    item: Gallery;
+    item: GalleryItemData;
 }
 
 export function GalleryCard({ item }: GalleryCardProps) {
@@ -91,10 +91,33 @@ export function GalleryCard({ item }: GalleryCardProps) {
                 </div>
 
                 {/* Content */}
-                <div className="p-4 flex flex-col flex-1 bg-[#FAF6ED] dark:bg-[#151B22]">
+                <div className="p-4 flex flex-col flex-1 bg-[#FAF6ED] dark:bg-[#151B22] space-y-2">
                     <h4 className="font-black text-slate-900 dark:text-white line-clamp-2 leading-tight uppercase text-sm">
                         {item.title}
                     </h4>
+
+                    {(item.date || item.location) && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-600 dark:text-zinc-400 font-mono">
+                            {item.date && (
+                                <span className="flex items-center gap-1 font-bold">
+                                    <Calendar className="w-3 h-3 text-yellow-600 dark:text-yellow-400" />
+                                    {item.date}
+                                </span>
+                            )}
+                            {item.location && (
+                                <span className="flex items-center gap-1 font-bold">
+                                    <MapPin className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                                    {item.location}
+                                </span>
+                            )}
+                        </div>
+                    )}
+
+                    {item.description && (
+                        <p className="text-xs text-slate-600 dark:text-zinc-400 line-clamp-2 font-medium leading-relaxed">
+                            {item.description}
+                        </p>
+                    )}
                 </div>
             </div>
 

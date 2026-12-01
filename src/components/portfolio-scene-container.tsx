@@ -9,6 +9,7 @@ import { AboutSectionClient } from "@/components/sections/about-section-client";
 import { SkillsSection } from "@/components/sections/skills-section";
 import { ExperienceSection } from "@/components/sections/experience-section";
 import { ProjectsSection } from "@/components/sections/projects-section";
+import { GallerySectionClient } from "@/components/sections/gallery-section-client";
 import { ContactSection } from "@/components/sections/contact-section";
 import { FooterClient } from "@/components/footer-client";
 import { motion, AnimatePresence } from "framer-motion";
@@ -25,6 +26,7 @@ interface PortfolioSceneContainerProps {
   educations?: any[];
   certificates?: any[];
   organizations?: any[];
+  galleryItems?: any[];
 }
 
 export const SCENES = [
@@ -33,6 +35,7 @@ export const SCENES = [
   { id: "skills", label: "SKILLS", labelId: "KEAHLIAN" },
   { id: "experience", label: "EXPERIENCE", labelId: "PENGALAMAN" },
   { id: "projects", label: "PROJECTS", labelId: "PROYEK" },
+  { id: "gallery", label: "GALLERY", labelId: "GALERI" },
   { id: "contact", label: "CONTACT", labelId: "KONTAK" },
 ];
 
@@ -44,6 +47,7 @@ export function PortfolioSceneContainer({
   educations = [],
   certificates = [],
   organizations = [],
+  galleryItems = [],
 }: PortfolioSceneContainerProps) {
   const { lang } = useSafeLang();
   const isEn = lang === "en";
@@ -395,14 +399,14 @@ export function PortfolioSceneContainer({
             }}
             className={cn(
               "w-full h-full flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col items-center hide-scrollbar",
-              activeSceneIndex === 5
+              activeSceneIndex === 6
                 ? "justify-between"
                 : activeSceneIndex === 0
                 ? "justify-center"
                 : "justify-start"
             )}
           >
-            {activeSceneIndex !== 5 ? (
+            {activeSceneIndex !== 6 ? (
               <div
                 className={cn(
                   "w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 xl:pr-14 2xl:pr-8 min-h-full flex flex-col",
@@ -435,6 +439,10 @@ export function PortfolioSceneContainer({
 
                 {activeSceneIndex === 4 && (
                   <ProjectsSection projects={projects} onNavigateScene={goToScene} />
+                )}
+
+                {activeSceneIndex === 5 && (
+                  <GallerySectionClient items={galleryItems} onNavigateScene={goToScene} />
                 )}
               </div>
             ) : (

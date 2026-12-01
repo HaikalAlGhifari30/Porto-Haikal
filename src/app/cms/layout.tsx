@@ -60,7 +60,7 @@ export default function CMSLayout({ children }: { children: ReactNode }) {
                     { href: "/cms/education", label: "Riwayat Pendidikan", icon: GraduationCap },
                     { href: "/cms/certificates", label: "Sertifikasi & Lisensi", icon: Award },
                     { href: "/cms/organization", label: "Pengalaman Organisasi", icon: Users },
-                    { href: "/cms/gallery", label: "Galeri Screenshot", icon: ImageIcon },
+                    { href: "/cms/gallery", label: "Galeri & Dokumentasi", icon: ImageIcon },
                 ]
             },
             {

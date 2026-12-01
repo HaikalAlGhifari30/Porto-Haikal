@@ -4,7 +4,10 @@ import { ProfilePhotoSettingsForm } from "@/components/cms/profile-photo-setting
 import { FooterSettingsForm } from "@/components/cms/footer-settings-form";
 import { getWhatsAppAdmins } from "@/actions/whatsapp-admin";
 import { WhatsAppAdminCMS } from "@/components/cms/whatsapp-admin-cms";
-import { User, MessageCircle, Share2, FileText, Download } from "lucide-react";
+import { User, MessageCircle, Share2 } from "lucide-react";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function SettingsPage() {
     const [settings, whatsappAdmins] = await Promise.all([

@@ -7,6 +7,7 @@ import { FaGithub } from "react-icons/fa6";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { parseProjectImages } from "@/lib/project-images";
 
 interface ProjectItem {
   id?: string;
@@ -54,8 +55,9 @@ export function ProjectsSection({ projects = [], onNavigateScene }: ProjectsSect
   const cat = isEn && currentProj.categoryEn ? currentProj.categoryEn : currentProj.category || "Featured Project";
   const desc = isEn && currentProj.descriptionEn ? currentProj.descriptionEn : currentProj.description;
   const techList = currentProj.techStack ? currentProj.techStack.split(",").map((t) => t.trim()) : [];
-  const imageList = currentProj.imageUrl
-    ? currentProj.imageUrl.split(",").map((img) => img.trim()).filter(Boolean)
+  const parsedImages = parseProjectImages(currentProj.imageUrl);
+  const imageList = parsedImages.length > 0
+    ? parsedImages
     : ["https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=1200&auto=format&fit=crop&q=80"];
 
   const prevProject = () => {

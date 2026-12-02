@@ -5,6 +5,7 @@ import { Footer } from "@/components/footer";
 import { AIAssistantModal } from "@/components/ai-assistant-modal";
 import { ArrowUpRight, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { getPrimaryProjectImage } from "@/lib/project-images";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -40,7 +41,7 @@ export default async function ProjectsPage() {
           {/* Grid of Projects */}
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {visibleProjects.map((project, idx) => {
-              const imgUrl = project.imageUrl ? project.imageUrl.split(',')[0].trim() : null;
+              const imgUrl = getPrimaryProjectImage(project.imageUrl);
               return (
                 <Link
                   href={`/projects/${project.slug || project.id}`}

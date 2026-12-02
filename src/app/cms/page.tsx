@@ -3,6 +3,7 @@ import { FolderKanban, ArrowUpRight, Plus, Zap, Image as ImageIcon, Settings, Ch
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ProjectActionMenu } from "@/components/cms/project-action-menu";
+import { getPrimaryProjectImage } from "@/lib/project-images";
 import { DashboardGreeting } from "@/components/cms/dashboard-greeting";
 
 export default async function CMSDashboard() {
@@ -91,11 +92,13 @@ export default async function CMSDashboard() {
 
                 <div className="bg-white dark:bg-[#151B22] border-2 border-black dark:border-white rounded-2xl p-4 shadow-retro-sm overflow-hidden">
                     <div className="divide-y divide-black/10 dark:divide-white/10">
-                        {recentProjects.map(project => (
+                        {recentProjects.map(project => {
+                            const thumbUrl = getPrimaryProjectImage(project.imageUrl);
+                            return (
                             <div key={project.id} className="p-3.5 sm:p-4 flex flex-col md:flex-row items-start md:items-center gap-4 group hover:bg-[#FAF6ED]/70 dark:hover:bg-zinc-800/40 transition-all rounded-xl">
                                 <div className="w-24 h-16 rounded-lg bg-zinc-100 dark:bg-zinc-950 overflow-hidden border-2 border-black dark:border-white shrink-0 shadow-retro-xs">
-                                    {project.imageUrl ? (
-                                        <img src={project.imageUrl.split(',')[0].trim()} alt={project.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                    {thumbUrl ? (
+                                        <img src={thumbUrl} alt={project.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                                     ) : (
                                         <div className="w-full h-full flex items-center justify-center text-[7px] font-bold text-zinc-400 tracking-widest">NO IMAGE</div>
                                     )}
@@ -119,7 +122,8 @@ export default async function CMSDashboard() {
                                     <ProjectActionMenu project={project} />
                                 </div>
                             </div>
-                        ))}
+                            );
+                        })}
                     </div>
                     <div className="p-3 sm:p-4 mt-2">
                         <Link href="/cms/projects" className="flex items-center justify-center gap-2 w-full py-3 rounded-none bg-[#FACC15] hover:bg-yellow-300 text-black text-xs font-bold uppercase tracking-wider transition-all border-2 border-black dark:border-white shadow-retro-xs btn-retro">

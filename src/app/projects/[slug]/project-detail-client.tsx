@@ -8,6 +8,7 @@ import { ArrowLeft, ExternalLink, ShieldAlert, Sparkles, CheckCircle2, Wrench, U
 import { FaGithub } from "react-icons/fa6";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { parseProjectImages } from "@/lib/project-images";
 
 interface ProjectDetailClientProps {
   project: any;
@@ -18,8 +19,9 @@ export function ProjectDetailClient({ project, settings }: ProjectDetailClientPr
   const { lang, t } = useSafeLang();
   const isEn = lang === "en";
 
-  const imageList = project?.imageUrl
-    ? project.imageUrl.split(",").map((s: string) => s.trim()).filter(Boolean)
+  const parsedImages = parseProjectImages(project?.imageUrl);
+  const imageList = parsedImages.length > 0
+    ? parsedImages
     : ["https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=1200&auto=format&fit=crop&q=80"];
 
   const [activeImgIdx, setActiveImgIdx] = useState(0);

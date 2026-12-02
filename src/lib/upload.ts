@@ -48,3 +48,30 @@ export async function uploadFile(file: File, folder: string): Promise<string> {
     return `/uploads/${folder}/${fileName}`;
 }
 
+/**
+ * If Cloudinary is configured, upload a base64 Data URI and return its CDN URL.
+ * Otherwise return the original Data URI unchanged so serverless environments still work.
+ */
+export async function uploadDataUri(dataUri: string, folder: string): Promise<string> {
+    if (!dataUri.startsWith("data:image/")) {
+        return dataUri;
+    }
+
+    if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
+        try {
+            const result = await cloudinary.uploader.upload(dataUri, {
+                folder: `porto-haikal/${folder}`,
+                resource_type: "image",
+            });
+            if (result?.secure_url) {
+                return result.secure_url;
+            }
+        } catch (err) {
+            console.warn("Cloudinary Data URI upload failed, keeping Data URI:", err);
+        }
+    }
+
+    return dataUri;
+}
+
+

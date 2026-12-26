@@ -225,13 +225,13 @@ export function RetroStudio25D({
         )}
       </AnimatePresence>
 
-      {/* 2. Bottom-Left Radio + SFX Toggle (Cleanly spaced, no overlap) */}
-      <div className="hidden sm:flex absolute bottom-4 left-4 z-40 items-center gap-1.5">
+      {/* 2. Bottom-Left Radio + SFX Toggle (Responsive across mobile & desktop) */}
+      <div className="flex absolute bottom-3.5 left-3 sm:bottom-4 sm:left-4 z-40 items-center gap-1.5">
         <button
           type="button"
           onClick={handleToggleRadio}
           className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-mono font-semibold border backdrop-blur-md transition-all cursor-pointer",
+            "inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono font-semibold border backdrop-blur-md transition-all cursor-pointer",
             isRadioPlaying
               ? "bg-[#FACC15] text-black border-[#FACC15]"
               : "bg-zinc-950/80 text-zinc-200 border-white/15 hover:border-[#FACC15]/60"
@@ -490,13 +490,13 @@ export function RetroStudio25D({
               </AnimatePresence>
             </motion.div>
 
-            {/* Left Editorial Hero Overlay (Positioned higher so Boombox Radio stays visible!) */}
+            {/* Left Editorial Hero Overlay (Responsive top spacing on mobile so dock stays clear) */}
             {scene === "desk" && (
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: isZoomingToMonitor ? 0 : 1, x: 0 }}
                 transition={{ duration: 0.35 }}
-                className="relative z-20 h-full flex items-start pt-16 sm:pt-20 px-4 sm:px-8 lg:px-12 pointer-events-none"
+                className="relative z-20 h-full flex items-start pt-6 sm:pt-20 px-4 sm:px-8 lg:px-12 pointer-events-none"
               >
                 <div className="pointer-events-auto max-w-sm space-y-3 drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]">
                   <p className="text-xs font-mono text-[#FACC15] tracking-wider uppercase">
@@ -551,12 +551,34 @@ export function RetroStudio25D({
               </motion.div>
             )}
 
+            {/* Mobile & Tablet Quick-Access Studio Dock (replaces hidden desk hotspots on < md) */}
+            {scene === "desk" && !isZoomingToMonitor && (
+              <div className="md:hidden absolute bottom-16 left-3 right-16 z-30 flex flex-wrap gap-1.5 pointer-events-auto">
+                {[
+                  { label: isEn ? "Projects" : "Proyek", action: enterProjectsPortal },
+                  { label: "Skills", action: () => { vintageRadio.playSfx("click", sfxEnabled); setScene("skills"); } },
+                  { label: "CV", action: () => { vintageRadio.playSfx("click", sfxEnabled); setScene("cv"); } },
+                  { label: lampOn ? (isEn ? "Lamp Off" : "Lampu Off") : (isEn ? "Lamp On" : "Lampu On"), action: () => { vintageRadio.playSfx("switch", sfxEnabled); setLampOn((p) => !p); } },
+                  { label: isEn ? "Contact" : "Kontak", action: () => { vintageRadio.playSfx("click", sfxEnabled); setScene("contact"); } },
+                ].map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={item.action}
+                    className="px-2.5 py-1.5 rounded-lg bg-zinc-950/85 border border-white/15 text-zinc-100 text-[10px] font-mono font-bold backdrop-blur-md active:scale-95 transition-transform cursor-pointer"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Left HUD Overlay for Contact Outro (Scene 5) */}
             {scene === "contact" && (
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                className="relative z-20 h-full flex items-center px-4 sm:px-8 lg:px-14 pointer-events-none"
+                className="relative z-20 h-full overflow-y-auto hide-scrollbar flex items-center px-4 sm:px-8 lg:px-14 py-16 pointer-events-none"
               >
                 <div className="pointer-events-auto w-full max-w-md p-6 sm:p-7 rounded-2xl bg-zinc-950/85 border border-white/15 backdrop-blur-xl space-y-4 shadow-2xl">
                   <div className="flex items-center gap-2 text-[#FACC15] text-xs font-mono font-bold">
@@ -891,7 +913,7 @@ export function RetroStudio25D({
 
             {/* Giant Aged Wooden-Framed 8-Bit Corkboard */}
             <div
-              className="relative z-10 max-w-6xl mx-auto border-[10px] sm:border-[14px] border-[#2E1A0F] shadow-[0_25px_80px_rgba(0,0,0,0.95)] p-5 sm:p-8 space-y-6"
+              className="relative z-10 max-w-6xl mx-auto border-[6px] sm:border-[14px] border-[#2E1A0F] shadow-[0_25px_80px_rgba(0,0,0,0.95)] p-3.5 sm:p-8 space-y-5 sm:space-y-6"
               style={{
                 backgroundColor: "#5B3A23",
                 backgroundImage:
@@ -1166,7 +1188,7 @@ export function RetroStudio25D({
                 </div>
 
                 {/* Embedded Live PDF Preview inside Aged Paper Sheet */}
-                <div className="w-full h-[64vh] min-h-[420px] bg-white border-2 border-[#2A180D] shadow-inner overflow-hidden">
+                <div className="w-full h-[52dvh] sm:h-[64vh] min-h-[280px] bg-white border-2 border-[#2A180D] shadow-inner overflow-hidden">
                   <iframe
                     src={`${cvUrl}#toolbar=0&navpanes=0`}
                     title="CV Haikal Al Ghifari"

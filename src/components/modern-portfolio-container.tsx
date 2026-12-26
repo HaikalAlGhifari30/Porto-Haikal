@@ -137,7 +137,7 @@ export function ModernPortfolioContainer({
       className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#0A0E17] text-zinc-100 relative"
     >
       {/* Minimal Bottom-Left Utility Controls (Zero Top Header, spaced after Radio + SFX) */}
-      <div className="absolute bottom-4 left-3 sm:left-44 z-40 hidden sm:flex items-center gap-1.5">
+      <div className="absolute bottom-3.5 left-[8.25rem] sm:bottom-4 sm:left-44 z-40 flex items-center gap-1.5">
         <SlidingSegment
           layoutId="modern-lang-switch"
           value={lang}

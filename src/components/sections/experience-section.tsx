@@ -4,6 +4,7 @@ import { useSafeLang } from "@/store/lang";
 import { Briefcase, ChevronDown, ChevronRight, ChevronUp, Clock, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { SmoothCollapse } from "@/components/ui/motion-primitives";
 
 interface ExperienceItem {
   id?: string;
@@ -275,7 +276,7 @@ export function ExperienceSection({ experiences = [], onNavigateScene }: Experie
                     )}
 
                     {/* Expanded Detail Dropdown */}
-                    {isExpanded && (
+                    <SmoothCollapse isOpen={isExpanded}>
                       <div className="pt-3.5 border-t-2 border-black/10 dark:border-white/10 space-y-3.5">
                         <p className="font-sans text-xs text-blue-600 dark:text-yellow-400 uppercase font-black tracking-wider flex items-center gap-2">
                           <Sparkles className="w-4 h-4 text-blue-600 dark:text-yellow-400" />
@@ -291,7 +292,7 @@ export function ExperienceSection({ experiences = [], onNavigateScene }: Experie
                           ))}
                         </ul>
                       </div>
-                    )}
+                    </SmoothCollapse>
 
                     {/* Skill Tags at Bottom */}
                     {techList.length > 0 && (

@@ -312,59 +312,39 @@ export function AboutSectionClient({
             : "Latar belakang pribadi, fondasi akademik, sertifikasi, serta perjalanan organisasi"}
         </p>
 
-        {/* 8-Bit Sub-Navigation Tabs */}
+        {/* 8-Bit Sub-Navigation Tabs with Sliding Segment */}
         <div className="w-full grid grid-cols-2 sm:flex sm:items-center sm:justify-center gap-1.5 sm:gap-2.5 max-w-md sm:max-w-none mx-auto pt-2 sm:pt-3 px-1">
-          <button
-            onClick={() => setActiveTab("intro")}
-            className={cn(
-              "w-full sm:w-auto px-2 sm:px-4 lg:px-6 py-2 sm:py-2.5 lg:py-3 text-[10px] min-[400px]:text-[11px] sm:text-xs lg:text-sm font-sans font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap border-2 border-black dark:border-white btn-retro",
-              activeTab === "intro"
-                ? "bg-[#FACC15] text-black shadow-retro-sm"
-                : "bg-white dark:bg-[#151B22] text-black dark:text-white shadow-retro-xs hover:bg-yellow-50 dark:hover:bg-zinc-800"
-            )}
-          >
-            <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span>{isEn ? "INTRO" : "PROFIL"}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("education")}
-            className={cn(
-              "w-full sm:w-auto px-2 sm:px-4 lg:px-6 py-2 sm:py-2.5 lg:py-3 text-[10px] min-[400px]:text-[11px] sm:text-xs lg:text-sm font-sans font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap border-2 border-black dark:border-white btn-retro",
-              activeTab === "education"
-                ? "bg-[#FACC15] text-black shadow-retro-sm"
-                : "bg-white dark:bg-[#151B22] text-black dark:text-white shadow-retro-xs hover:bg-yellow-50 dark:hover:bg-zinc-800"
-            )}
-          >
-            <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span>{isEn ? "EDUCATION" : "PENDIDIKAN"}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("certificates")}
-            className={cn(
-              "w-full sm:w-auto px-2 sm:px-4 lg:px-6 py-2 sm:py-2.5 lg:py-3 text-[10px] min-[400px]:text-[11px] sm:text-xs lg:text-sm font-sans font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap border-2 border-black dark:border-white btn-retro",
-              activeTab === "certificates"
-                ? "bg-[#FACC15] text-black shadow-retro-sm"
-                : "bg-white dark:bg-[#151B22] text-black dark:text-white shadow-retro-xs hover:bg-yellow-50 dark:hover:bg-zinc-800"
-            )}
-          >
-            <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span>{isEn ? "CERTIFICATES" : "SERTIFIKASI"}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("organization")}
-            className={cn(
-              "w-full sm:w-auto px-2 sm:px-4 lg:px-6 py-2 sm:py-2.5 lg:py-3 text-[10px] min-[400px]:text-[11px] sm:text-xs lg:text-sm font-sans font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap border-2 border-black dark:border-white btn-retro",
-              activeTab === "organization"
-                ? "bg-[#FACC15] text-black shadow-retro-sm"
-                : "bg-white dark:bg-[#151B22] text-black dark:text-white shadow-retro-xs hover:bg-yellow-50 dark:hover:bg-zinc-800"
-            )}
-          >
-            <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span>{isEn ? "ORGANIZATION" : "ORGANISASI"}</span>
-          </button>
+          {[
+            { id: "intro" as const, icon: <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />, label: isEn ? "INTRO" : "PROFIL" },
+            { id: "education" as const, icon: <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />, label: isEn ? "EDUCATION" : "PENDIDIKAN" },
+            { id: "certificates" as const, icon: <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />, label: isEn ? "CERTIFICATES" : "SERTIFIKASI" },
+            { id: "organization" as const, icon: <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />, label: isEn ? "ORGANIZATION" : "ORGANISASI" },
+          ].map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <motion.button
+                key={tab.id}
+                whileTap={{ scale: 0.96 }}
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  "relative z-10 w-full sm:w-auto px-2 sm:px-4 lg:px-6 py-2 sm:py-2.5 lg:py-3 text-[10px] min-[400px]:text-[11px] sm:text-xs lg:text-sm font-sans font-black uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap border-2 border-black dark:border-white btn-retro overflow-hidden",
+                  isActive
+                    ? "text-black shadow-retro-sm"
+                    : "bg-white dark:bg-[#151B22] text-black dark:text-white shadow-retro-xs hover:bg-yellow-50 dark:hover:bg-zinc-800"
+                )}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="about-active-tab"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 bg-[#FACC15] -z-10"
+                  />
+                )}
+                {tab.icon}
+                <span>{tab.label}</span>
+              </motion.button>
+            );
+          })}
         </div>
       </div>
 

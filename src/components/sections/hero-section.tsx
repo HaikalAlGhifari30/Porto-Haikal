@@ -1,20 +1,31 @@
 "use client";
 
+import { useState } from "react";
 import { useSafeLang } from "@/store/lang";
-import { ArrowRight, Mail, User } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Mail, User } from "lucide-react";
 import { FaGithub, FaLinkedin, FaInstagram } from "react-icons/fa6";
 import { motion } from "framer-motion";
 import { HeroPhotoCarousel } from "@/components/hero-photo-carousel";
 import { parseProfilePhotos } from "@/lib/profile-photos";
+import { RollingNumber } from "@/components/ui/motion-primitives";
+
+interface HeroStats {
+  projects: number;
+  certificates: number;
+  skills: number;
+  experiences: number;
+}
 
 interface HeroSectionProps {
   settings?: any;
+  stats?: HeroStats;
   onNavigateScene?: (index: number) => void;
 }
 
-export function HeroSection({ settings, onNavigateScene }: HeroSectionProps) {
+export function HeroSection({ settings, stats, onNavigateScene }: HeroSectionProps) {
   const { lang } = useSafeLang();
   const isEn = lang === "en";
+  const [statsMasked, setStatsMasked] = useState(false);
 
   const greeting = isEn ? "HELLO, I'M" : "HALO, SAYA";
   const role = isEn
@@ -71,24 +82,65 @@ export function HeroSection({ settings, onNavigateScene }: HeroSectionProps) {
             {summary}
           </p>
 
-          {/* Action CTA Buttons (8-Bit Arcade Buttons) */}
+          {/* 8-Bit Rolling Stats Bar with Mask/Unmask */}
+          {stats && (
+            <div className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-2 sm:gap-3 pt-0.5">
+              {[
+                { label: isEn ? "PROJECTS" : "PROYEK", value: stats.projects, scene: 4 },
+                { label: isEn ? "CERTS" : "SERTIFIKAT", value: stats.certificates, scene: 1 },
+                { label: isEn ? "SKILLS" : "KEAHLIAN", value: stats.skills, scene: 2 },
+              ].map((stat) => (
+                <motion.button
+                  key={stat.label}
+                  type="button"
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => onNavigateScene && onNavigateScene(stat.scene)}
+                  className="px-2.5 py-1 bg-white dark:bg-[#151B22] border-2 border-black dark:border-white shadow-retro-xs flex items-center gap-1.5 cursor-pointer hover:bg-yellow-100 dark:hover:bg-zinc-800 transition-colors"
+                >
+                  <RollingNumber
+                    value={stat.value}
+                    suffix="+"
+                    masked={statsMasked}
+                    className="font-pixel font-black text-xs sm:text-sm text-black dark:text-[#FACC15]"
+                  />
+                  <span className="font-pixel text-[9px] sm:text-[10px] font-bold text-zinc-600 dark:text-zinc-300">
+                    {stat.label}
+                  </span>
+                </motion.button>
+              ))}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.92 }}
+                onClick={() => setStatsMasked((prev) => !prev)}
+                aria-label={statsMasked ? "Show stats" : "Hide stats"}
+                title={statsMasked ? (isEn ? "Show numbers" : "Tampilkan angka") : (isEn ? "Mask numbers" : "Sembunyikan angka")}
+                className="p-1.5 bg-white dark:bg-[#151B22] border-2 border-black dark:border-white shadow-retro-xs text-black dark:text-white hover:bg-[#FACC15] hover:text-black cursor-pointer transition-colors"
+              >
+                {statsMasked ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </motion.button>
+            </div>
+          )}
+
+          {/* Action CTA Buttons (8-Bit Arcade Buttons with Tactile Feedback) */}
           <div className="pt-0.5 sm:pt-1 space-y-2 sm:space-y-3">
             <div className="flex flex-row items-center justify-center lg:justify-start gap-2 sm:gap-3.5">
-              <button
+              <motion.button
+                whileTap={{ scale: 0.96 }}
                 onClick={() => onNavigateScene && onNavigateScene(4)}
                 className="px-3 sm:px-6 py-2 sm:py-3 bg-[#FACC15] hover:bg-[#EAB308] text-black font-pixel font-black text-[11px] sm:text-sm tracking-wide sm:tracking-wider uppercase border-2 border-black dark:border-white shadow-retro-sm sm:shadow-retro btn-retro flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all"
               >
                 <span className="leading-none pt-0.5">{isEn ? "VIEW MY WORK" : "LIHAT PORTOFOLIO"}</span>
                 <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" />
-              </button>
+              </motion.button>
 
-              <button
+              <motion.button
+                whileTap={{ scale: 0.96 }}
                 onClick={() => onNavigateScene && onNavigateScene(1)}
                 className="px-3 sm:px-6 py-2 sm:py-3 bg-white dark:bg-[#151B22] hover:bg-yellow-100 dark:hover:bg-zinc-800 text-black dark:text-white font-pixel font-black text-[11px] sm:text-sm tracking-wide sm:tracking-wider uppercase border-2 border-black dark:border-white shadow-retro-sm sm:shadow-retro btn-retro flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all"
               >
                 <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black dark:text-[#FACC15]" />
                 <span className="leading-none pt-0.5">{isEn ? "ABOUT ME" : "TENTANG SAYA"}</span>
-              </button>
+              </motion.button>
             </div>
 
             {/* Social Links Row (Square 8-Bit Pixel Buttons) */}

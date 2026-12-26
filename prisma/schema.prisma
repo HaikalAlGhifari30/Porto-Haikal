@@ -100,6 +100,9 @@ model Settings {
   termsTextEn    String?  // Terms & Conditions (EN)
   privacyText    String?  // Kebijakan Privasi (ID)
   privacyTextEn  String?  // Privacy Policy (EN)
+
+  // Frontend UI Preset ("retro" = UI A, "modern" = UI B)
+  uiPreset       String   @default("retro")
   
   updatedAt        DateTime @default(now()) @updatedAt
 }

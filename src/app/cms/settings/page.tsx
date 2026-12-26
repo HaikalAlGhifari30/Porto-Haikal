@@ -4,7 +4,8 @@ import { ProfilePhotoSettingsForm } from "@/components/cms/profile-photo-setting
 import { FooterSettingsForm } from "@/components/cms/footer-settings-form";
 import { getWhatsAppAdmins } from "@/actions/whatsapp-admin";
 import { WhatsAppAdminCMS } from "@/components/cms/whatsapp-admin-cms";
-import { User, MessageCircle, Share2 } from "lucide-react";
+import { UiPresetSwitcher } from "@/components/cms/ui-preset-switcher";
+import { User, MessageCircle, Share2, LayoutTemplate } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -23,6 +24,19 @@ export default async function SettingsPage() {
                     <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1 font-medium">Kelola foto profil utama Hero, dokumen CV PDF, widget WhatsApp melayang, dan footer.</p>
                 </div>
             </div>
+
+            {/* 0. Pengaturan Preset UI Frontend */}
+            <Card className="bg-white dark:bg-[#151B22] border-2 border-black dark:border-white rounded-2xl overflow-hidden shadow-retro-sm">
+                <CardHeader className="border-b-2 border-black/10 dark:border-white/10 bg-[#FAF6ED] dark:bg-[#0E1217] px-3.5 sm:px-6 py-3 sm:py-4">
+                    <CardTitle className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <LayoutTemplate className="w-5 h-5 text-amber-500 dark:text-[#FACC15]" />
+                        Tampilan Frontend Portofolio (UI A / UI B)
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="p-2.5 sm:p-6">
+                    <UiPresetSwitcher initialPreset={(settings as any)?.uiPreset} />
+                </CardContent>
+            </Card>
 
             {/* 1. Foto Profil Utama & File CV */}
             <Card className="bg-white dark:bg-[#151B22] border-2 border-black dark:border-white rounded-2xl overflow-hidden shadow-retro-sm">

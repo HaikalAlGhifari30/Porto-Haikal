@@ -14,6 +14,8 @@ import { Menu, X, LogIn, LayoutDashboard, Eye, EyeOff, Download, Globe, Moon, Su
 import { ThemeSwitcher } from "@/components/cms/theme-switcher";
 import { useSafeLang } from "@/store/lang";
 import { HagLogo } from "@/components/hag-logo";
+import { AnimatePresence, motion } from "framer-motion";
+import { DropdownSlide } from "@/components/ui/motion-primitives";
 
 interface NavbarProps {
   settings?: any;
@@ -152,12 +154,19 @@ export function Navbar({ settings, activeSceneIndex = 0, onNavigateScene }: Navb
                     key={item.sceneIdx}
                     onClick={(e) => handleNavClick(item.sceneIdx, e)}
                     className={cn(
-                      "relative px-2 xl:px-3.5 py-1.5 border-2 border-black dark:border-white font-pixel text-[11px] xl:text-xs tracking-wide xl:tracking-wider transition-all cursor-pointer flex items-center gap-1 xl:gap-1.5 shrink-0 btn-retro",
+                      "relative px-2 xl:px-3.5 py-1.5 border-2 border-black dark:border-white font-pixel text-[11px] xl:text-xs tracking-wide xl:tracking-wider transition-colors cursor-pointer flex items-center gap-1 xl:gap-1.5 shrink-0 btn-retro overflow-hidden",
                       isActive
-                        ? "bg-[#FACC15] text-black font-black shadow-retro-sm scale-105"
+                        ? "text-black font-black shadow-retro-sm"
                         : "bg-white dark:bg-[#151B22] text-black dark:text-white hover:bg-yellow-200 dark:hover:bg-zinc-800 shadow-retro-sm"
                     )}
                   >
+                    {isActive && (
+                      <motion.span
+                        layoutId="navbar-active-pill"
+                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 bg-[#FACC15] -z-10"
+                      />
+                    )}
                     <span>{item.label}</span>
                     {isActive && (
                       <span className="relative flex h-2 w-2 shrink-0 ml-1">
@@ -205,8 +214,9 @@ export function Navbar({ settings, activeSceneIndex = 0, onNavigateScene }: Navb
             </button>
 
             {/* Compact Settings & Mobile Navigation Popover */}
+            <AnimatePresence>
             {isMenuOpen && (
-              <div className="absolute right-0 top-full mt-3 z-50 w-72 sm:w-80 bg-[#FAF6ED] dark:bg-[#0E1217] border-2 border-black dark:border-white p-4 shadow-retro animate-in fade-in zoom-in-95 duration-150">
+              <DropdownSlide className="absolute right-0 top-full mt-3 z-50 w-72 sm:w-80 bg-[#FAF6ED] dark:bg-[#0E1217] border-2 border-black dark:border-white p-4 shadow-retro">
                 {/* Pointer Tip pointing to burger button */}
                 <div className="absolute -top-2 right-3.5 w-3.5 h-3.5 bg-[#FAF6ED] dark:bg-[#0E1217] border-t-2 border-l-2 border-black dark:border-white rotate-45" />
 
@@ -324,8 +334,9 @@ export function Navbar({ settings, activeSceneIndex = 0, onNavigateScene }: Navb
                   </div>
 
                 </div>
-              </div>
+              </DropdownSlide>
             )}
+            </AnimatePresence>
 
           </div>
 

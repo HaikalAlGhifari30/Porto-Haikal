@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { flushSync } from "react-dom";
+import { MotionConfig } from "framer-motion";
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -89,7 +90,9 @@ export function ThemeProvider({
 
     return (
         <ThemeProviderContext.Provider value={value}>
-            {children}
+            <MotionConfig reducedMotion="user">
+                {children}
+            </MotionConfig>
         </ThemeProviderContext.Provider>
     );
 }

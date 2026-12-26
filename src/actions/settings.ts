@@ -148,6 +148,20 @@ export async function updateSettings(formData: FormData) {
     revalidatePath("/");
 }
 
+export async function updateUiPreset(uiPreset: "retro" | "modern") {
+  if (uiPreset !== "retro" && uiPreset !== "modern") {
+    return { success: false, error: "Preset UI tidak valid" };
+  }
+  const settings = await getSettings();
+  await prisma.settings.update({
+    where: { id: settings.id },
+    data: { uiPreset },
+  });
+  revalidatePath("/cms/settings");
+  revalidatePath("/");
+  return { success: true, uiPreset };
+}
+
 export async function uploadProfilePhoto(formData: FormData): Promise<{ success: boolean; url?: string; error?: string }> {
   try {
     const file = formData.get("file") as File;

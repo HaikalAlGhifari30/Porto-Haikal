@@ -3,6 +3,7 @@
 import { useSafeLang } from "@/store/lang";
 import { ShieldCheck, Cpu, Wrench, Sparkles, CheckCircle2, ChevronRight } from "lucide-react";
 import { motion } from "framer-motion";
+import { StaggerContainer, StaggerItem } from "@/components/ui/motion-primitives";
 
 interface SkillItem {
   name: string;
@@ -110,19 +111,21 @@ export function SkillsSection({ skills = [], onNavigateScene }: SkillsSectionPro
                 <h3 className="font-sans text-xs sm:text-base lg:text-lg font-black text-black dark:text-white tracking-wide uppercase truncate">{cat.title}</h3>
               </div>
 
-              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-2 gap-2 sm:gap-2.5">
+              <StaggerContainer className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-2 gap-2 sm:gap-2.5">
                 {catSkills.map((sk, i) => (
-                  <div
-                    key={i}
-                    className="p-2 sm:p-3 bg-[#FAF6ED] dark:bg-[#0E1217] border-2 border-black dark:border-white shadow-retro-xs hover:bg-[#FACC15] hover:text-black hover:scale-[1.01] active:scale-95 transition-all flex items-center gap-2 sm:gap-2.5 group/item cursor-default btn-retro"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 dark:text-yellow-400 group-hover/item:text-black shrink-0" />
-                    <span className="font-sans text-xs sm:text-sm font-bold text-black dark:text-zinc-100 group-hover/item:text-black leading-snug">
-                      {sk.name}
-                    </span>
-                  </div>
+                  <StaggerItem key={i}>
+                    <motion.div
+                      whileTap={{ scale: 0.96 }}
+                      className="p-2 sm:p-3 bg-[#FAF6ED] dark:bg-[#0E1217] border-2 border-black dark:border-white shadow-retro-xs hover:bg-[#FACC15] hover:text-black hover:scale-[1.01] transition-all flex items-center gap-2 sm:gap-2.5 group/item cursor-default btn-retro h-full"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 dark:text-yellow-400 group-hover/item:text-black shrink-0" />
+                      <span className="font-sans text-xs sm:text-sm font-bold text-black dark:text-zinc-100 group-hover/item:text-black leading-snug">
+                        {sk.name}
+                      </span>
+                    </motion.div>
+                  </StaggerItem>
                 ))}
-              </div>
+              </StaggerContainer>
             </motion.div>
           );
         })}

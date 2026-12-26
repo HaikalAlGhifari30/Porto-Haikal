@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Sparkles, X, Send, RotateCcw, Mail } from "lucide-react";
+import { Bot, MessageCircle, Sparkles, X, Send, RotateCcw, Mail } from "lucide-react";
 import { PixelWhatsAppIcon } from "@/components/ui/pixel-whatsapp-icon";
 import { cn } from "@/lib/utils";
 import { getAIResponse, SUGGESTED_QUESTIONS_EN, SUGGESTED_QUESTIONS_ID, AIResponse } from "@/lib/ai-assistant-intents";
 import { useSafeLang } from "@/store/lang";
+import { AnimatePresence, motion } from "framer-motion";
+import { BackdropFade, ModalPop } from "@/components/ui/motion-primitives";
+import { ArcadeLoader } from "@/components/ui/arcade-loader";
 
 interface Message {
   id: string;
@@ -16,6 +19,7 @@ interface Message {
 
 interface AIAssistantModalProps {
   settings?: any;
+  variant?: "retro" | "studio";
 }
 
 function parseInlineMarkdown(text: string) {
@@ -86,7 +90,8 @@ function FormattedMessage({ text }: { text: string }) {
   );
 }
 
-export function AIAssistantModal({ settings }: AIAssistantModalProps) {
+export function AIAssistantModal({ settings, variant = "retro" }: AIAssistantModalProps) {
+  const isStudio = variant === "studio";
   const { lang } = useSafeLang();
   const isEn = lang === "en";
   const [isOpen, setIsOpen] = useState(false);
@@ -195,16 +200,14 @@ export function AIAssistantModal({ settings }: AIAssistantModalProps) {
   return (
     <>
       {/* ── Fullscreen Blurred Backdrop Overlay (Mobile Only) ── */}
-      {isOpen && (
-        <div
-          data-no-scene-scroll="true"
-          onClick={() => setIsOpen(false)}
-          onWheel={(e) => e.stopPropagation()}
-          onTouchStart={(e) => e.stopPropagation()}
-          onTouchMove={(e) => e.stopPropagation()}
-          className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 animate-in fade-in duration-300 pointer-events-auto sm:hidden"
-        />
-      )}
+      <AnimatePresence>
+        {isOpen && (
+          <BackdropFade
+            onClick={() => setIsOpen(false)}
+            className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 pointer-events-auto sm:hidden"
+          />
+        )}
+      </AnimatePresence>
 
       <div
         data-no-scene-scroll="true"
@@ -215,28 +218,65 @@ export function AIAssistantModal({ settings }: AIAssistantModalProps) {
         onTouchMove={(e) => e.stopPropagation()}
       >
 
-        {/* ── Chat Panel Window (8-Bit Retro Game Dialog) ── */}
+        {/* ── Chat Panel Window ── */}
+        <AnimatePresence>
         {isOpen && (
-          <div
-            data-no-scene-scroll="true"
-            onWheel={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
-            onTouchMove={(e) => e.stopPropagation()}
-            className="fixed top-1/2 -translate-y-1/2 left-4 right-4 mx-auto sm:top-auto sm:translate-y-0 sm:left-auto sm:right-6 sm:bottom-20 z-[60] w-[calc(100vw-2rem)] max-w-[390px] h-[520px] max-h-[82dvh] sm:max-h-[70vh] bg-[#FAF6ED] dark:bg-[#151B22] border-3 border-black dark:border-white shadow-retro-lg flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+          <ModalPop
+            className={cn(
+              "fixed top-1/2 -translate-y-1/2 left-4 right-4 mx-auto sm:top-auto sm:translate-y-0 sm:left-auto sm:right-6 sm:bottom-20 z-[60] w-[calc(100vw-2rem)] max-w-[390px] h-[520px] max-h-[82dvh] sm:max-h-[70vh] flex flex-col overflow-hidden",
+              isStudio
+                ? "bg-zinc-950/95 text-zinc-100 border border-white/15 rounded-2xl shadow-2xl backdrop-blur-xl"
+                : "bg-[#FAF6ED] dark:bg-[#151B22] border-3 border-black dark:border-white shadow-retro-lg"
+            )}
           >
 
             {/* Top Header */}
-            <div className="p-3 bg-[#FACC15] border-b-2 border-black dark:border-white flex items-center justify-between text-black">
+            <div
+              className={cn(
+                "p-3 flex items-center justify-between",
+                isStudio
+                  ? "bg-zinc-900/90 border-b border-white/10 text-zinc-100"
+                  : "bg-[#FACC15] border-b-2 border-black dark:border-white text-black"
+              )}
+            >
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 bg-black text-[#FACC15] border-2 border-black flex items-center justify-center shrink-0">
-                  <Sparkles className="w-3.5 h-3.5" />
+                <div
+                  className={cn(
+                    "w-7 h-7 flex items-center justify-center shrink-0",
+                    isStudio
+                      ? "rounded-lg bg-[#FACC15]/15 border border-[#FACC15]/40 text-[#FACC15]"
+                      : "bg-black text-[#FACC15] border-2 border-black"
+                  )}
+                >
+                  {isStudio ? <Bot className="w-4 h-4" /> : <Sparkles className="w-3.5 h-3.5" />}
                 </div>
                 <div>
-                  <h3 className="font-pixel text-xs font-black tracking-wider uppercase flex items-center gap-1.5">
+                  <h3
+                    className={cn(
+                      "text-xs font-black tracking-wider uppercase flex items-center gap-1.5",
+                      isStudio ? "font-mono text-white" : "font-pixel"
+                    )}
+                  >
                     BROKAL AI
-                    <span className="text-[9px] px-1 bg-black text-white font-mono">v1.0</span>
+                    <span
+                      className={cn(
+                        "text-[9px] px-1.5 py-0.5 font-mono",
+                        isStudio
+                          ? "rounded bg-[#FACC15] text-black font-bold"
+                          : "bg-black text-white"
+                      )}
+                    >
+                      v1.0
+                    </span>
                   </h3>
-                  <p className="font-pixel text-[8px] text-zinc-800 uppercase">
+                  <p
+                    className={cn(
+                      "uppercase",
+                      isStudio
+                        ? "font-mono text-[9px] text-emerald-400"
+                        : "font-pixel text-[8px] text-zinc-800"
+                    )}
+                  >
                     NPC ASSISTANT // ONLINE
                   </p>
                 </div>
@@ -245,14 +285,24 @@ export function AIAssistantModal({ settings }: AIAssistantModalProps) {
               <div className="flex items-center gap-1">
                 <button
                   onClick={handleReset}
-                  className="p-1.5 border-2 border-black bg-white hover:bg-yellow-100 text-black shadow-retro-xs btn-retro transition-colors cursor-pointer"
+                  className={cn(
+                    "p-1.5 transition-colors cursor-pointer",
+                    isStudio
+                      ? "rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-zinc-300"
+                      : "border-2 border-black bg-white hover:bg-yellow-100 text-black shadow-retro-xs btn-retro"
+                  )}
                   title={isEn ? "Reset chat" : "Reset percakapan"}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => setIsOpen(false)}
-                  className="p-1.5 border-2 border-black bg-white hover:bg-red-200 text-black shadow-retro-xs btn-retro transition-colors cursor-pointer"
+                  className={cn(
+                    "p-1.5 transition-colors cursor-pointer",
+                    isStudio
+                      ? "rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-zinc-300"
+                      : "border-2 border-black bg-white hover:bg-red-200 text-black shadow-retro-xs btn-retro"
+                  )}
                   title={isEn ? "Close Brokal AI" : "Tutup Brokal AI"}
                 >
                   <X className="w-3.5 h-3.5" />
@@ -272,10 +322,17 @@ export function AIAssistantModal({ settings }: AIAssistantModalProps) {
                 >
                   <div
                     className={cn(
-                      "p-3 border-2 border-black dark:border-white leading-relaxed shadow-retro-xs text-xs",
-                      msg.sender === "user"
-                        ? "bg-[#FACC15] text-black font-sans font-bold whitespace-pre-line"
-                        : "bg-white dark:bg-[#0E1217] text-zinc-900 dark:text-zinc-100 font-sans"
+                      "p-3 leading-relaxed text-xs",
+                      isStudio
+                        ? msg.sender === "user"
+                          ? "rounded-xl bg-[#FACC15] text-black font-sans font-semibold whitespace-pre-line shadow"
+                          : "rounded-xl bg-zinc-900/90 border border-white/10 text-zinc-100 font-sans"
+                        : cn(
+                            "border-2 border-black dark:border-white shadow-retro-xs",
+                            msg.sender === "user"
+                              ? "bg-[#FACC15] text-black font-sans font-bold whitespace-pre-line"
+                              : "bg-white dark:bg-[#0E1217] text-zinc-900 dark:text-zinc-100 font-sans"
+                          )
                     )}
                   >
                     {msg.sender === "user" ? msg.text : <FormattedMessage text={msg.text} />}
@@ -288,14 +345,28 @@ export function AIAssistantModal({ settings }: AIAssistantModalProps) {
                         href={whatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 py-1.5 px-2.5 bg-[#25D366] hover:bg-[#20bd5a] text-white font-pixel text-[10px] uppercase font-bold border-2 border-black shadow-retro-xs btn-retro cursor-pointer"
+                        className={cn(
+                          "inline-flex items-center gap-1.5 py-1.5 px-2.5 uppercase font-bold cursor-pointer",
+                          isStudio
+                            ? "rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-mono text-[10px]"
+                            : "bg-[#25D366] hover:bg-[#20bd5a] text-white font-pixel text-[10px] border-2 border-black shadow-retro-xs btn-retro"
+                        )}
                       >
-                        <PixelWhatsAppIcon className="w-3.5 h-3.5 text-white" />
+                        {isStudio ? (
+                          <MessageCircle className="w-3.5 h-3.5" />
+                        ) : (
+                          <PixelWhatsAppIcon className="w-3.5 h-3.5 text-white" />
+                        )}
                         <span>WHATSAPP</span>
                       </a>
                       <a
                         href={emailUrl}
-                        className="inline-flex items-center gap-1.5 py-1.5 px-2.5 bg-white dark:bg-[#0E1217] hover:bg-yellow-100 text-black dark:text-white font-pixel text-[10px] uppercase font-bold border-2 border-black dark:border-white shadow-retro-xs btn-retro cursor-pointer"
+                        className={cn(
+                          "inline-flex items-center gap-1.5 py-1.5 px-2.5 uppercase font-bold cursor-pointer",
+                          isStudio
+                            ? "rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-zinc-100 font-mono text-[10px]"
+                            : "bg-white dark:bg-[#0E1217] hover:bg-yellow-100 text-black dark:text-white font-pixel text-[10px] border-2 border-black dark:border-white shadow-retro-xs btn-retro"
+                        )}
                       >
                         <Mail className="w-3 h-3" />
                         <span>EMAIL</span>
@@ -308,8 +379,16 @@ export function AIAssistantModal({ settings }: AIAssistantModalProps) {
               {/* Typing Indicator */}
               {isTyping && (
                 <div className="flex items-center gap-2 max-w-[80%] mr-auto">
-                  <div className="p-2 border-2 border-black dark:border-white bg-white dark:bg-[#0E1217] text-black dark:text-white flex items-center gap-2 text-xs font-mono font-bold shadow-retro-xs">
-                    <span className="font-pixel text-[10px]">THINKING...</span>
+                  <div
+                    className={cn(
+                      "p-2.5 flex items-center gap-2.5 text-xs font-mono font-bold",
+                      isStudio
+                        ? "rounded-xl bg-zinc-900 border border-white/10 text-[#FACC15]"
+                        : "border-2 border-black dark:border-white bg-white dark:bg-[#0E1217] text-black dark:text-white shadow-retro-xs"
+                    )}
+                  >
+                    <ArcadeLoader size="sm" />
+                    <span className={cn("text-[10px]", isStudio ? "font-mono" : "font-pixel")}>THINKING...</span>
                   </div>
                 </div>
               )}
@@ -318,8 +397,22 @@ export function AIAssistantModal({ settings }: AIAssistantModalProps) {
             </div>
 
             {/* Suggested Chips Area */}
-            <div className="p-2.5 border-t-2 border-black dark:border-white bg-white dark:bg-[#0E1217] flex flex-col gap-1.5">
-              <span className="font-pixel text-[9px] font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider px-0.5">
+            <div
+              className={cn(
+                "p-2.5 flex flex-col gap-1.5",
+                isStudio
+                  ? "border-t border-white/10 bg-zinc-900/70"
+                  : "border-t-2 border-black dark:border-white bg-white dark:bg-[#0E1217]"
+              )}
+            >
+              <span
+                className={cn(
+                  "font-bold uppercase tracking-wider px-0.5",
+                  isStudio
+                    ? "font-mono text-[10px] text-zinc-400"
+                    : "font-pixel text-[9px] text-zinc-600 dark:text-zinc-400"
+                )}
+              >
                 {isEn ? "QUICK PROMPTS" : "PILIHAN PERTANYAAN"}
               </span>
               <div className="flex flex-wrap gap-1.5 max-h-[100px] overflow-y-auto scrollbar-none hide-scrollbar">
@@ -328,7 +421,12 @@ export function AIAssistantModal({ settings }: AIAssistantModalProps) {
                     key={idx}
                     onClick={() => handleSendMessage(q)}
                     disabled={isTyping}
-                    className="font-mono text-[11px] font-bold py-1 px-2.5 bg-[#FAF6ED] dark:bg-[#151B22] hover:bg-[#FACC15] dark:hover:bg-[#FACC15] hover:text-black dark:hover:text-black border-2 border-black dark:border-white text-black dark:text-white shadow-retro-xs btn-retro transition-all cursor-pointer disabled:opacity-50 text-left leading-snug"
+                    className={cn(
+                      "font-mono text-[11px] font-bold py-1 px-2.5 transition-all cursor-pointer disabled:opacity-50 text-left leading-snug",
+                      isStudio
+                        ? "rounded-lg bg-white/5 hover:bg-[#FACC15] hover:text-black border border-white/10 text-zinc-200"
+                        : "bg-[#FAF6ED] dark:bg-[#151B22] hover:bg-[#FACC15] dark:hover:bg-[#FACC15] hover:text-black dark:hover:text-black border-2 border-black dark:border-white text-black dark:text-white shadow-retro-xs btn-retro"
+                    )}
                   >
                     {q}
                   </button>
@@ -342,42 +440,71 @@ export function AIAssistantModal({ settings }: AIAssistantModalProps) {
                 e.preventDefault();
                 handleSendMessage();
               }}
-              className="p-2.5 border-t-2 border-black dark:border-white bg-[#FAF6ED] dark:bg-[#151B22] flex items-center gap-2"
+              className={cn(
+                "p-2.5 flex items-center gap-2",
+                isStudio
+                  ? "border-t border-white/10 bg-zinc-950/90"
+                  : "border-t-2 border-black dark:border-white bg-[#FAF6ED] dark:bg-[#151B22]"
+              )}
             >
               <input
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 placeholder={isEn ? "Ask something..." : "Tanya sesuatu..."}
-                className="flex-1 h-9 bg-white dark:bg-[#0E1217] border-2 border-black dark:border-white px-3 font-mono text-xs font-bold text-black dark:text-white placeholder:text-zinc-500 shadow-retro-xs outline-none"
+                className={cn(
+                  "flex-1 h-9 px-3 font-mono text-xs font-bold placeholder:text-zinc-500 outline-none",
+                  isStudio
+                    ? "rounded-xl bg-zinc-900 border border-white/15 text-zinc-100 focus:border-[#FACC15]"
+                    : "bg-white dark:bg-[#0E1217] border-2 border-black dark:border-white text-black dark:text-white shadow-retro-xs"
+                )}
               />
               <button
                 type="submit"
                 disabled={!inputValue.trim() || isTyping}
-                className="h-9 px-3 bg-[#FACC15] hover:bg-yellow-300 text-black border-2 border-black dark:border-white shadow-retro-xs btn-retro disabled:opacity-40 transition-all cursor-pointer flex items-center justify-center shrink-0 font-pixel text-xs font-bold"
+                className={cn(
+                  "h-9 px-3 disabled:opacity-40 transition-all cursor-pointer flex items-center justify-center shrink-0 text-xs font-bold",
+                  isStudio
+                    ? "rounded-xl bg-[#FACC15] hover:bg-yellow-300 text-black font-mono"
+                    : "bg-[#FACC15] hover:bg-yellow-300 text-black border-2 border-black dark:border-white shadow-retro-xs btn-retro font-pixel"
+                )}
                 title="Send Message"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>
             </form>
 
-          </div>
+          </ModalPop>
         )}
+        </AnimatePresence>
 
-        {/* ── Floating AI Orb Trigger Button (8-Bit Retro Box) ── */}
-        <button
+        {/* ── Floating AI Trigger Button ── */}
+        <motion.button
+          whileTap={{ scale: 0.92 }}
           onClick={() => setIsOpen(!isOpen)}
           className={cn(
-            "w-10 h-10 sm:w-12 sm:h-12 border-2 sm:border-3 border-black dark:border-white shadow-retro btn-retro flex items-center justify-center relative group cursor-pointer transition-transform",
-            isOpen
-              ? "bg-black text-[#FACC15]"
-              : "bg-[#FACC15] text-black hover:bg-yellow-300"
+            "flex items-center justify-center relative group cursor-pointer transition-all",
+            isStudio
+              ? cn(
+                  "w-10 h-10 sm:w-11 sm:h-11 rounded-xl border backdrop-blur-md shadow-xl",
+                  isOpen
+                    ? "bg-[#FACC15] text-black border-[#FACC15]"
+                    : "bg-zinc-950/85 hover:bg-[#FACC15]/15 text-[#FACC15] border-[#FACC15]/45 hover:border-[#FACC15]"
+                )
+              : cn(
+                  "w-10 h-10 sm:w-12 sm:h-12 border-2 sm:border-3 border-black dark:border-white shadow-retro btn-retro",
+                  isOpen
+                    ? "bg-black text-[#FACC15]"
+                    : "bg-[#FACC15] text-black hover:bg-yellow-300"
+                )
           )}
           aria-label="Ask Brokal AI"
           title="Ask Brokal AI"
         >
           {isOpen ? (
             <X className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+          ) : isStudio ? (
+            <Bot className="w-5 h-5 stroke-[2.1]" />
           ) : (
             <div className="flex flex-col items-center justify-center">
               <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
@@ -387,11 +514,18 @@ export function AIAssistantModal({ settings }: AIAssistantModalProps) {
 
           {/* Hover Tooltip Label */}
           {!isOpen && (
-            <span className="absolute right-full mr-2.5 sm:mr-3 px-2 py-1 bg-white dark:bg-[#0E1217] border-2 border-black dark:border-white text-black dark:text-white font-pixel text-[9px] uppercase font-bold shadow-retro-xs opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none whitespace-nowrap">
+            <span
+              className={cn(
+                "absolute right-full mr-2.5 sm:mr-3 opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none whitespace-nowrap",
+                isStudio
+                  ? "px-2.5 py-1 rounded-lg bg-zinc-950/90 border border-white/15 text-[#FACC15] font-mono text-[10px] font-bold backdrop-blur-md shadow-lg"
+                  : "px-2 py-1 bg-white dark:bg-[#0E1217] border-2 border-black dark:border-white text-black dark:text-white font-pixel text-[9px] uppercase font-bold shadow-retro-xs"
+              )}
+            >
               BROKAL AI
             </span>
           )}
-        </button>
+        </motion.button>
 
       </div>
     </>

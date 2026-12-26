@@ -12,11 +12,12 @@ import { ProjectsSection } from "@/components/sections/projects-section";
 import { GallerySectionClient } from "@/components/sections/gallery-section-client";
 import { ContactSection } from "@/components/sections/contact-section";
 import { FooterClient } from "@/components/footer-client";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSafeLang } from "@/store/lang";
 import { AnimatedScrollIndicator } from "@/components/ui/animated-scroll-indicator";
+import { BackToTopButton } from "@/components/ui/motion-primitives";
 
 interface PortfolioSceneContainerProps {
   settings?: any;
@@ -51,6 +52,7 @@ export function PortfolioSceneContainer({
 }: PortfolioSceneContainerProps) {
   const { lang } = useSafeLang();
   const isEn = lang === "en";
+  const shouldReduceMotion = useReducedMotion();
   const [activeSceneIndex, setActiveSceneIndex] = useState(0);
   const [direction, setDirection] = useState<"up" | "down">("down");
   const isTransitioningRef = useRef(false);
@@ -378,24 +380,32 @@ export function PortfolioSceneContainer({
             key={activeSceneIndex}
             custom={direction}
             ref={sceneContentRef}
-            initial={{
-              opacity: 0,
-              y: direction === "down" ? 30 : -30,
-              scale: 0.99,
-            }}
+            initial={
+              shouldReduceMotion
+                ? { opacity: 0 }
+                : {
+                    opacity: 0,
+                    y: direction === "down" ? 24 : -24,
+                    scale: 0.99,
+                  }
+            }
             animate={{
               opacity: 1,
               y: 0,
               scale: 1,
             }}
-            exit={{
-              opacity: 0,
-              y: direction === "down" ? -30 : 30,
-              scale: 0.99,
-            }}
+            exit={
+              shouldReduceMotion
+                ? { opacity: 0 }
+                : {
+                    opacity: 0,
+                    y: direction === "down" ? -24 : 24,
+                    scale: 0.99,
+                  }
+            }
             transition={{
-              duration: 0.4,
-              ease: "easeInOut",
+              duration: shouldReduceMotion ? 0.08 : 0.36,
+              ease: [0.22, 1, 0.36, 1],
             }}
             className={cn(
               "w-full h-full flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col items-center hide-scrollbar",
@@ -416,7 +426,16 @@ export function PortfolioSceneContainer({
                 )}
               >
                 {activeSceneIndex === 0 && (
-                  <HeroSection settings={settings} onNavigateScene={goToScene} />
+                  <HeroSection
+                    settings={settings}
+                    onNavigateScene={goToScene}
+                    stats={{
+                      projects: projects.filter((p) => p.isVisible !== false).length,
+                      certificates: certificates.length,
+                      skills: skills.length,
+                      experiences: experiences.length,
+                    }}
+                  />
                 )}
 
                 {activeSceneIndex === 1 && (
@@ -458,6 +477,14 @@ export function PortfolioSceneContainer({
           </motion.div>
         </AnimatePresence>
       </main>
+
+      {/* Back to Top Button inside scrollable scene */}
+      <div className="fixed bottom-4 left-3.5 sm:left-6 sm:bottom-6 z-40 pointer-events-auto">
+        <BackToTopButton
+          scrollContainerRef={sceneContentRef}
+          label={isEn ? "Back to top" : "Kembali ke atas"}
+        />
+      </div>
 
       {/* Floating Living Scroll Indicator (Hero Scene - Text Only) */}
       <AnimatePresence>

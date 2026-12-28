@@ -10,15 +10,22 @@ import {
   Briefcase,
   ChevronDown,
   ChevronUp,
+  Clock,
   Download,
   ExternalLink,
   GraduationCap,
   Mail,
   MapPin,
   Monitor,
+  Moon,
   Music,
+  Pause,
   Phone,
+  Play,
+  RotateCcw,
   Sparkles,
+  Sun,
+  Sunset,
   VolumeX,
   X,
 } from "lucide-react";
@@ -28,7 +35,60 @@ import { parseProjectImages } from "@/lib/project-images";
 import { RollingNumber, StaggerContainer, StaggerItem } from "@/components/ui/motion-primitives";
 import { cn } from "@/lib/utils";
 
-export type RetroSceneId = "desk" | "projects" | "skills" | "wall" | "cv" | "contact";
+export type RetroSceneId = "desk" | "projects" | "skills" | "wall" | "cv" | "gallery" | "contact";
+export type StudioTimeOfDay = "morning" | "evening" | "night";
+
+function getStudioTimeOfDay(date: Date = new Date()): StudioTimeOfDay {
+  const hour = date.getHours();
+  const minutes = date.getMinutes();
+  if (hour >= 5 && hour < 15) return "morning";
+  if (hour >= 15 && (hour < 18 || (hour === 18 && minutes < 30))) return "evening";
+  return "night";
+}
+
+const STUDIO_BG_MAP: Record<StudioTimeOfDay, string> = {
+  morning: "/studio/retro-desk-morning.jpg",
+  evening: "/studio/retro-desk-evening.jpg",
+  night: "/studio/retro-desk.jpg",
+};
+
+const SEGMENT_MAP: Record<string, [boolean, boolean, boolean, boolean, boolean, boolean, boolean]> = {
+  // [top, topRight, bottomRight, bottom, bottomLeft, topLeft, middle]
+  "0": [true, true, true, true, true, true, false],
+  "1": [false, true, true, false, false, false, false],
+  "2": [true, true, false, true, true, false, true],
+  "3": [true, true, true, true, false, false, true],
+  "4": [false, true, true, false, false, true, true],
+  "5": [true, false, true, true, false, true, true],
+  "6": [true, false, true, true, true, true, true],
+  "7": [true, true, true, false, false, false, false],
+  "8": [true, true, true, true, true, true, true],
+  "9": [true, true, true, true, false, true, true],
+};
+
+function SevenSegmentDigit({ digit, eerie = false }: { digit: string; eerie?: boolean }) {
+  const segs = SEGMENT_MAP[digit] ?? SEGMENT_MAP["0"];
+  const on = eerie ? "rgba(220, 38, 38, 0.95)" : "rgba(24, 30, 18, 0.88)";
+  const off = eerie ? "rgba(220, 38, 38, 0.12)" : "rgba(24, 30, 18, 0.06)";
+  return (
+    <svg viewBox="0 0 24 40" className="h-full w-auto overflow-visible" aria-hidden="true">
+      {/* Top */}
+      <polygon points="3,1 21,1 17.5,5.5 6.5,5.5" fill={segs[0] ? on : off} />
+      {/* Top-Right */}
+      <polygon points="22,2 22,18.5 18,16 18,6" fill={segs[1] ? on : off} />
+      {/* Bottom-Right */}
+      <polygon points="22,21.5 22,38 18,34 18,24" fill={segs[2] ? on : off} />
+      {/* Bottom */}
+      <polygon points="3,39 21,39 17.5,34.5 6.5,34.5" fill={segs[3] ? on : off} />
+      {/* Bottom-Left */}
+      <polygon points="2,21.5 2,38 6,34 6,24" fill={segs[4] ? on : off} />
+      {/* Top-Left */}
+      <polygon points="2,2 2,18.5 6,16 6,6" fill={segs[5] ? on : off} />
+      {/* Middle */}
+      <polygon points="3.5,20 6.5,17.5 17.5,17.5 20.5,20 17.5,22.5 6.5,22.5" fill={segs[6] ? on : off} />
+    </svg>
+  );
+}
 
 const SCENE_ORDER: RetroSceneId[] = ["desk", "projects", "skills", "wall", "contact"];
 
@@ -42,6 +102,7 @@ interface RetroStudio25DProps {
   organizations?: any[];
   galleryItems?: any[];
   isEn: boolean;
+  bottomLeftSlot?: React.ReactNode;
 }
 
 export function RetroStudio25D({
@@ -51,8 +112,10 @@ export function RetroStudio25D({
   experiences = [],
   educations = [],
   certificates = [],
+  organizations = [],
   galleryItems = [],
   isEn,
+  bottomLeftSlot,
 }: RetroStudio25DProps) {
   const reducedMotion = useReducedMotion();
   const [loadProgress, setLoadProgress] = useState(0);
@@ -64,15 +127,51 @@ export function RetroStudio25D({
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const [projIndex, setProjIndex] = useState(0);
   const [selectedCert, setSelectedCert] = useState<any | null>(null);
-  const [wallTab, setWallTab] = useState<"about" | "certs" | "journey" | "gallery">("about");
+  const [wallTab, setWallTab] = useState<"about" | "certs" | "journey" | "orgs">("about");
   const [lampOn, setLampOn] = useState(true);
   const [coffeeToast, setCoffeeToast] = useState(false);
   const [selectedPolaroid, setSelectedPolaroid] = useState<any | null>(null);
-  const [expandedExp, setExpandedExp] = useState<Record<number, boolean>>({ 0: true });
+  const [expandedExp, setExpandedExp] = useState<Record<number, boolean>>({});
   const [typedLineIdx, setTypedLineIdx] = useState(0);
+  const [timeOfDay, setTimeOfDay] = useState<StudioTimeOfDay>("night");
+  const [clockText, setClockText] = useState("--:--:--");
+  const [dateText, setDateText] = useState("");
+  const [timerSeconds, setTimerSeconds] = useState(0);
+  const [isTimerRunning, setIsTimerRunning] = useState(true);
+  const [clockMode, setClockMode] = useState<"clock" | "timer">("clock");
+  const [isNoirMode, setIsNoirMode] = useState(true);
+  const [normalTrack, setNormalTrack] = useState<"lofi-synth" | "mp3">("lofi-synth");
   const isTransitionLockedRef = useRef(false);
   const touchStartYRef = useRef<number | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
+
+  const studioBg = isNoirMode ? "/studio/retro-desk-creepy.jpg" : STUDIO_BG_MAP[timeOfDay];
+
+  // Sync studio clock, window lighting, and live session timer every second
+  useEffect(() => {
+    const syncClock = () => {
+      const now = new Date();
+      setTimeOfDay(getStudioTimeOfDay(now));
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const ss = String(now.getSeconds()).padStart(2, "0");
+      setClockText(`${hh}:${mm}:${ss}`);
+
+      const daysId = ["MIN", "SEN", "SEL", "RAB", "KAM", "JUM", "SAB"];
+      const daysEn = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+      const monthsId = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"];
+      const monthsEn = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+      const d = isEn ? daysEn[now.getDay()] : daysId[now.getDay()];
+      const m = isEn ? monthsEn[now.getMonth()] : monthsId[now.getMonth()];
+      setDateText(`${d}, ${now.getDate()} ${m}`);
+    };
+    syncClock();
+    const timer = window.setInterval(() => {
+      syncClock();
+      setTimerSeconds((prev) => (isTimerRunning ? prev + 1 : prev));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isEn, isTimerRunning]);
 
   // 0-100% Loading Screen
   useEffect(() => {
@@ -124,7 +223,7 @@ export function RetroStudio25D({
 
   const handleToggleRadio = async () => {
     vintageRadio.playSfx("switch", sfxEnabled);
-    const playing = await vintageRadio.toggle();
+    const playing = await vintageRadio.toggle(isNoirMode ? "noir" : "normal");
     setIsRadioPlaying(playing);
   };
 
@@ -170,7 +269,8 @@ export function RetroStudio25D({
     skills: isEn ? "03 QA CORRIDOR" : "03 LORONG SKILL",
     wall: isEn ? "04 STUDIO WALL" : "04 DINDING STUDIO",
     cv: "05 CURRICULUM VITAE",
-    contact: isEn ? "06 CONNECT" : "06 KONTAK",
+    gallery: isEn ? "06 PHOTO GALLERY" : "06 GALERI FOTO",
+    contact: isEn ? "07 CONNECT" : "07 KONTAK",
   };
 
   const skillCategories = [
@@ -225,8 +325,8 @@ export function RetroStudio25D({
         )}
       </AnimatePresence>
 
-      {/* 2. Bottom-Left Radio + SFX Toggle (Responsive across mobile & desktop) */}
-      <div className="flex absolute bottom-3.5 left-3 sm:bottom-4 sm:left-4 z-40 items-center gap-1.5">
+      {/* 2. Bottom-Left Radio + Noir + Utility Slot (Responsive wrap on narrow phones) */}
+      <div className="flex flex-wrap max-w-[calc(100vw-5.5rem)] sm:max-w-none absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-40 items-center gap-1.5">
         <button
           type="button"
           onClick={handleToggleRadio}
@@ -241,23 +341,41 @@ export function RetroStudio25D({
           <span>RADIO</span>
         </button>
 
+        {isRadioPlaying && !isNoirMode && (
+          <button
+            type="button"
+            onClick={async () => {
+              vintageRadio.playSfx("click", sfxEnabled);
+              const next = await vintageRadio.nextNormalTrack();
+              setNormalTrack(next);
+            }}
+            className="px-2 py-1.5 rounded-full text-[10px] font-mono font-bold border border-[#FACC15]/50 bg-zinc-950/85 text-[#FACC15] hover:bg-[#FACC15] hover:text-black backdrop-blur-md transition-all cursor-pointer"
+            title={isEn ? "Switch between built-in Lo-Fi & MP3" : "Ganti antara Lo-Fi bawaan & MP3"}
+          >
+            {normalTrack === "lofi-synth" ? "LO-FI ↻" : "MP3 ↻"}
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => {
-            const next = !sfxEnabled;
-            setSfxEnabled(next);
-            if (next) vintageRadio.playSfx("click", true);
+            vintageRadio.playSfx("switch", sfxEnabled);
+            const next = !isNoirMode;
+            setIsNoirMode(next);
+            void vintageRadio.setMode(next ? "noir" : "normal");
           }}
           className={cn(
             "px-2 py-1.5 rounded-full text-[10px] font-mono font-bold border backdrop-blur-md transition-all cursor-pointer",
-            sfxEnabled
-              ? "bg-zinc-950/80 text-[#FACC15] border-[#FACC15]/40"
-              : "bg-zinc-950/80 text-zinc-500 border-white/10"
+            isNoirMode
+              ? "bg-red-950/85 text-red-300 border-red-500/50 shadow-[0_0_12px_rgba(239,68,68,0.25)]"
+              : "bg-zinc-950/80 text-zinc-300 border-white/15 hover:border-[#FACC15]/60"
           )}
-          title={isEn ? "Toggle Retro SFX" : "Efek Suara Retro"}
+          title={isEn ? "Toggle Detective Noir Mode" : "Mode Detektif Noir / Creepy"}
         >
-          SFX {sfxEnabled ? "ON" : "OFF"}
+          NOIR {isNoirMode ? "ON" : "OFF"}
         </button>
+
+        {bottomLeftSlot}
       </div>
 
       {/* Clean Point-and-Click Desk (No scroll dots or scrollbars) */}
@@ -314,16 +432,170 @@ export function RetroStudio25D({
               style={{ transformOrigin: "59% 57%" }}
               className="absolute inset-0"
             >
+              {/* Exact 16:9 cover stage so image & hotspots/clock never drift across aspect ratios */}
+              <div
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                style={{
+                  width: "max(100%, calc(100vh * 16 / 9))",
+                  height: "max(100%, calc(100vw * 9 / 16))",
+                }}
+              >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/studio/retro-desk.jpg"
+                src={studioBg}
                 alt="90s Retro QA Studio Desk"
                 className={cn(
-                  "w-full h-full object-cover object-center transition-all duration-500",
-                  lampOn ? "brightness-100 saturate-100" : "brightness-[0.45] contrast-125"
+                  "w-full h-full object-fill transition-all duration-500",
+                  !lampOn
+                    ? "brightness-[0.42] contrast-125 saturate-50"
+                    : isNoirMode
+                      ? "brightness-[0.95] contrast-[1.12] saturate-[0.78]"
+                      : "brightness-100 saturate-100"
                 )}
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#090D16]/75 via-[#090D16]/20 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#090D16]/70 via-[#090D16]/15 to-transparent" />
+
+              {/* Creepy Detective Noir (Visible & Unsettling, Not Too Dark) */}
+              {isNoirMode && (
+                <>
+                  {/* Soft atmospheric vignette (keeps desk & props clearly visible) */}
+                  <div
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "radial-gradient(circle at 60% 48%, transparent 38%, rgba(4, 7, 12, 0.48) 100%)",
+                    }}
+                  />
+
+                  {/* Subtle sickly cold-teal / eerie amber horror color grade */}
+                  <div
+                    className="pointer-events-none absolute inset-0 mix-blend-color opacity-35"
+                    style={{
+                      background:
+                        "linear-gradient(135deg, rgba(20, 83, 45, 0.35) 0%, rgba(15, 23, 42, 0.2) 55%, rgba(127, 29, 29, 0.35) 100%)",
+                    }}
+                  />
+
+                  {/* Occasional distant lightning flash outside the window */}
+                  <motion.div
+                    aria-hidden="true"
+                    animate={{
+                      opacity: [0, 0, 0, 0.5, 0.1, 0.7, 0, 0, 0, 0],
+                    }}
+                    transition={{
+                      duration: 8.5,
+                      repeat: Infinity,
+                      times: [0, 0.72, 0.74, 0.75, 0.765, 0.78, 0.81, 0.9, 0.95, 1],
+                      ease: "linear",
+                    }}
+                    className="pointer-events-none absolute inset-0 mix-blend-screen"
+                    style={{
+                      background:
+                        "radial-gradient(circle at 88% 32%, rgba(186, 230, 253, 0.4) 0%, rgba(125, 211, 252, 0.1) 35%, transparent 65%)",
+                    }}
+                  />
+
+                  {/* Subtle bulb flicker (stays bright & readable) */}
+                  {lampOn && (
+                    <motion.div
+                      aria-hidden="true"
+                      animate={{
+                        opacity: [0, 0, 0.18, 0, 0.1, 0.22, 0, 0],
+                      }}
+                      transition={{
+                        duration: 6,
+                        repeat: Infinity,
+                        times: [0, 0.3, 0.32, 0.35, 0.7, 0.72, 0.75, 1],
+                        ease: "easeInOut",
+                      }}
+                      className="pointer-events-none absolute inset-0 bg-black"
+                    />
+                  )}
+
+                  {/* Drifting VHS / CCTV tracking glitch bar */}
+                  <motion.div
+                    aria-hidden="true"
+                    animate={{ y: ["-10%", "110%"] }}
+                    transition={{ duration: 7, repeat: Infinity, ease: "linear" }}
+                    className="pointer-events-none absolute inset-x-0 h-8 opacity-[0.14]"
+                    style={{
+                      background:
+                        "linear-gradient(to bottom, transparent, rgba(255,255,255,0.28), transparent)",
+                    }}
+                  />
+
+                  {/* Crisp retro CRT / CCTV scanlines */}
+                  <div
+                    className="pointer-events-none absolute inset-0 opacity-[0.20]"
+                    style={{
+                      backgroundImage:
+                        "repeating-linear-gradient(0deg, rgba(0,0,0,0.45) 0px, rgba(0,0,0,0.45) 1px, transparent 1px, transparent 3px)",
+                    }}
+                  />
+
+                  {/* Cracked & Glitching CRT Monitor Screen Overlay */}
+                  <div
+                    style={{ transform: "translate(-50%, -50%) rotateZ(-1deg) skewY(2deg)" }}
+                    className="pointer-events-none absolute left-[58.6%] top-[56.8%] w-[12.2%] h-[15.2%] overflow-hidden"
+                  >
+                    {/* Spiderweb glass crack */}
+                    <svg viewBox="0 0 120 100" className="w-full h-full opacity-85" aria-hidden="true">
+                      <g stroke="rgba(10,15,12,0.85)" strokeWidth="1.8" fill="none" strokeLinecap="round">
+                        <path d="M84,28 L60,46 L38,34 M60,46 L44,68 L22,74 M60,46 L78,72 L96,86 M60,46 L94,42 M60,46 L62,18" />
+                        <path d="M72,37 L76,52 L54,58 L48,40 Z" strokeWidth="1.1" />
+                      </g>
+                      <g stroke="rgba(215,240,220,0.5)" strokeWidth="0.9" fill="none" strokeLinecap="round">
+                        <path d="M84,28 L60,46 L38,34 M60,46 L44,68 L22,74 M60,46 L78,72 L96,86 M60,46 L94,42 M60,46 L62,18" />
+                      </g>
+                    </svg>
+                    {/* Flickering glitch static tear */}
+                    <motion.div
+                      aria-hidden="true"
+                      animate={{
+                        opacity: [0, 0.7, 0, 0, 0.5, 0],
+                        y: ["15%", "65%", "25%", "80%", "40%", "15%"],
+                      }}
+                      transition={{ duration: 3.4, repeat: Infinity, ease: "linear" }}
+                      className="absolute inset-x-0 top-0 h-2 bg-emerald-300/35 mix-blend-screen"
+                    />
+                  </div>
+
+                  {/* Missing / Broken Keycaps on the Keyboard */}
+                  <div
+                    style={{ transform: "translate(-50%, -50%) rotateZ(-4deg) skewX(-18deg)" }}
+                    className="pointer-events-none absolute left-[52.5%] top-[77.5%] w-[21%] h-[7%]"
+                  >
+                    <span className="absolute left-[18%] top-[24%] w-[6%] h-[28%] bg-[#130E0B]/95 rounded-[1px] shadow-inner" />
+                    <span className="absolute left-[42%] top-[48%] w-[6.5%] h-[28%] bg-[#130E0B]/95 rounded-[1px] shadow-inner" />
+                    <span className="absolute left-[63%] top-[22%] w-[5.5%] h-[26%] bg-[#130E0B]/95 rounded-[1px] shadow-inner" />
+                    <span className="absolute left-[78%] top-[52%] w-[6%] h-[28%] bg-[#130E0B]/95 rounded-[1px] shadow-inner" />
+                    <span className="absolute left-[49%] top-[20%] w-[5.5%] h-[24%] bg-[#C8BEAA]/80 border border-black/60 rotate-12 rounded-[1px]" />
+                  </div>
+
+                  {/* Broken Boombox: Cracked Grille & Tangled Cassette Tape */}
+                  <svg
+                    viewBox="0 0 120 90"
+                    className="pointer-events-none absolute left-[17.5%] top-[69.5%] -translate-x-1/2 -translate-y-1/2 w-[16%] h-[20%] opacity-85"
+                    aria-hidden="true"
+                  >
+                    {/* Cracked speaker / cassette window */}
+                    <path
+                      d="M46,38 L58,49 L52,58 M58,49 L68,44"
+                      stroke="rgba(15,15,15,0.85)"
+                      strokeWidth="1.5"
+                      fill="none"
+                    />
+                    {/* Tangled magnetic tape spilling from cassette deck */}
+                    <path
+                      d="M54,56 C48,66 64,70 57,79 C50,86 68,87 74,80"
+                      stroke="rgba(22,14,10,0.92)"
+                      strokeWidth="1.4"
+                      fill="none"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </>
+              )}
 
               {/* Warm Architect Lamp Cone Glow when lampOn (full-bleed circular radial, zero box clipping) */}
               {lampOn && (
@@ -382,7 +654,7 @@ export function RetroStudio25D({
                     </span>
                   </button>
 
-                  {/* Corkboard Sticky Notes/Papers (About, Certs, Journey, Gallery) */}
+                  {/* Corkboard Sticky Notes/Papers (About, Certs, Journey) */}
                   <button
                     type="button"
                     onClick={() => setScene("wall")}
@@ -392,6 +664,22 @@ export function RetroStudio25D({
                     <span className="w-4 h-4 rounded-full bg-[#FACC15]/20 border-2 border-[#FACC15]/80 group-hover:scale-125 transition-transform" />
                     <span className="absolute -top-7 px-2 py-0.5 rounded-full bg-zinc-950/90 border border-[#FACC15]/60 text-[#FACC15] text-[10px] font-mono font-bold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                       {isEn ? "CERTS & JOURNEY" : "SERTIFIKAT & PROFIL"}
+                    </span>
+                  </button>
+
+                  {/* Corkboard Polaroid Photo -> Dedicated Gallery View */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      vintageRadio.playSfx("click", sfxEnabled);
+                      setScene("gallery");
+                    }}
+                    className="hidden md:flex group absolute left-[40.5%] top-[47%] -translate-x-1/2 -translate-y-1/2 items-center justify-center cursor-pointer"
+                    aria-label="Open Polaroid Gallery"
+                  >
+                    <span className="w-4 h-4 rounded-full bg-[#FACC15]/20 border-2 border-[#FACC15]/80 group-hover:scale-125 transition-transform" />
+                    <span className="absolute -top-7 px-2 py-0.5 rounded-full bg-zinc-950/90 border border-[#FACC15]/60 text-[#FACC15] text-[10px] font-mono font-bold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                      {isEn ? "PHOTO GALLERY" : "GALERI FOTO"}
                     </span>
                   </button>
 
@@ -444,6 +732,67 @@ export function RetroStudio25D({
                     </span>
                   </button>
 
+                  {/* Live 7-Segment LCD Flip-Clock Digits aligned onto the painted white/cream 90s Flip-LCD Desk Clock */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      vintageRadio.playSfx("click", sfxEnabled);
+                      setClockMode((prev) => (prev === "clock" ? "timer" : "clock"));
+                    }}
+                    className="hidden md:block group absolute inset-0 pointer-events-none z-20 select-none"
+                    aria-label={isEn ? "Toggle Flip-LCD Clock / Timer" : "Ubah Mode Jam Flip-LCD / Timer"}
+                  >
+                    {(() => {
+                      const leftDigits =
+                        clockMode === "clock"
+                          ? clockText.slice(0, 2)
+                          : String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+                      const rightDigits =
+                        clockMode === "clock"
+                          ? clockText.slice(3, 5)
+                          : String(timerSeconds % 60).padStart(2, "0");
+
+                      return (
+                        <>
+                          {/* Left LCD Panel (Hours / Timer Min) */}
+                          <span
+                            style={{ transform: "translate(-50%, -50%) skewY(-7deg)" }}
+                            className={cn(
+                              "pointer-events-auto cursor-pointer absolute left-[31.0%] top-[84.2%] w-[2.4%] h-[3.4%] flex items-center justify-center gap-[10%]",
+                              isNoirMode
+                                ? "drop-shadow-[0_0_6px_rgba(220,38,38,0.75)]"
+                                : "mix-blend-multiply"
+                            )}
+                          >
+                            <SevenSegmentDigit digit={leftDigits[0]} eerie={isNoirMode} />
+                            <SevenSegmentDigit digit={leftDigits[1]} eerie={isNoirMode} />
+                          </span>
+
+                          {/* Right LCD Panel (Minutes / Timer Sec) */}
+                          <span
+                            style={{ transform: "translate(-50%, -50%) skewY(-7deg)" }}
+                            className={cn(
+                              "pointer-events-auto cursor-pointer absolute left-[34.4%] top-[83.5%] w-[2.4%] h-[3.4%] flex items-center justify-center gap-[10%]",
+                              isNoirMode
+                                ? "drop-shadow-[0_0_6px_rgba(220,38,38,0.75)]"
+                                : "mix-blend-multiply"
+                            )}
+                          >
+                            <SevenSegmentDigit digit={rightDigits[0]} eerie={isNoirMode} />
+                            <SevenSegmentDigit digit={rightDigits[1]} eerie={isNoirMode} />
+                          </span>
+
+                          {/* Hover Tooltip */}
+                          <span className="absolute left-[33.2%] top-[80.5%] -translate-x-1/2 px-2 py-0.5 rounded-full bg-zinc-950/90 border border-[#FACC15]/60 text-[#FACC15] text-[10px] font-mono font-bold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                            {clockMode === "clock"
+                              ? isEn ? "CLOCK • CLICK FOR TIMER" : "JAM • KLIK UNTUK TIMER"
+                              : isEn ? "TIMER • CLICK FOR CLOCK" : "TIMER • KLIK UNTUK JAM"}
+                          </span>
+                        </>
+                      );
+                    })()}
+                  </button>
+
                   {/* Keyboard -> Skills Corridor */}
                   <button
                     type="button"
@@ -488,15 +837,16 @@ export function RetroStudio25D({
                   </motion.div>
                 )}
               </AnimatePresence>
+              </div>
             </motion.div>
 
-            {/* Left Editorial Hero Overlay (Responsive top spacing on mobile so dock stays clear) */}
+            {/* Left Editorial Hero Overlay (Scrollable on short mobile screens so dock stays clear) */}
             {scene === "desk" && (
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: isZoomingToMonitor ? 0 : 1, x: 0 }}
                 transition={{ duration: 0.35 }}
-                className="relative z-20 h-full flex items-start pt-6 sm:pt-20 px-4 sm:px-8 lg:px-12 pointer-events-none"
+                className="relative z-20 h-full overflow-y-auto hide-scrollbar md:overflow-visible flex items-start pt-5 pb-36 sm:pt-20 md:pb-0 px-4 sm:px-8 lg:px-12 pointer-events-none"
               >
                 <div className="pointer-events-auto max-w-sm space-y-3 drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]">
                   <p className="text-xs font-mono text-[#FACC15] tracking-wider uppercase">
@@ -510,7 +860,7 @@ export function RetroStudio25D({
                       Quality Assurance Specialist • COMO 1907
                     </p>
                   </div>
-                  <p className="text-xs text-zinc-200/95 leading-relaxed line-clamp-3">
+                  <p className="text-xs text-zinc-200/95 leading-relaxed">
                     {isEn
                       ? settings?.aboutTextEn ||
                         "Quality Assurance Engineer experienced in web & mobile manual testing, regression, smoke testing, and UAT."
@@ -553,10 +903,11 @@ export function RetroStudio25D({
 
             {/* Mobile & Tablet Quick-Access Studio Dock (replaces hidden desk hotspots on < md) */}
             {scene === "desk" && !isZoomingToMonitor && (
-              <div className="md:hidden absolute bottom-16 left-3 right-16 z-30 flex flex-wrap gap-1.5 pointer-events-auto">
+              <div className="md:hidden absolute bottom-[4.25rem] left-3 right-16 z-30 flex flex-wrap gap-1.5 pointer-events-auto">
                 {[
                   { label: isEn ? "Projects" : "Proyek", action: enterProjectsPortal },
                   { label: "Skills", action: () => { vintageRadio.playSfx("click", sfxEnabled); setScene("skills"); } },
+                  { label: isEn ? "Gallery" : "Galeri", action: () => { vintageRadio.playSfx("click", sfxEnabled); setScene("gallery"); } },
                   { label: "CV", action: () => { vintageRadio.playSfx("click", sfxEnabled); setScene("cv"); } },
                   { label: lampOn ? (isEn ? "Lamp Off" : "Lampu Off") : (isEn ? "Lamp On" : "Lampu On"), action: () => { vintageRadio.playSfx("switch", sfxEnabled); setLampOn((p) => !p); } },
                   { label: isEn ? "Contact" : "Kontak", action: () => { vintageRadio.playSfx("click", sfxEnabled); setScene("contact"); } },
@@ -640,38 +991,89 @@ export function RetroStudio25D({
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className="relative w-full h-full flex items-center justify-center p-2 sm:p-6 pt-14 pb-16 bg-[#07090D]"
           >
-            {/* Outer 90s Cream/Beige CRT Monitor Plastic Casing */}
-            <div className="relative z-10 w-full max-w-5xl max-h-full flex flex-col bg-gradient-to-b from-[#DDD5C0] via-[#CFC5AC] to-[#B8AD92] p-3 sm:p-5 pb-4 sm:pb-6 rounded-2xl border-4 border-[#5C5343] shadow-[0_25px_80px_rgba(0,0,0,0.95),inset_0_2px_0_rgba(255,255,255,0.65)]">
+            {/* Outer 90s CRT Monitor Plastic Casing (weathered in Noir mode) */}
+            <div
+              className={cn(
+                "relative z-10 w-full max-w-5xl max-h-full flex flex-col p-3 sm:p-5 pb-4 sm:pb-6 rounded-2xl border-4 shadow-[0_25px_80px_rgba(0,0,0,0.95),inset_0_2px_0_rgba(255,255,255,0.45)] transition-colors duration-300",
+                isNoirMode
+                  ? "bg-gradient-to-b from-[#6B655B] via-[#544F47] to-[#3B3731] border-[#24201C]"
+                  : "bg-gradient-to-b from-[#DDD5C0] via-[#CFC5AC] to-[#B8AD92] border-[#5C5343]"
+              )}
+            >
               {/* Recessed Dark Plastic Inner Bezel */}
               <div className="relative flex-1 min-h-0 bg-[#1B1915] p-2 sm:p-3 rounded-xl border-4 border-[#8E846E] shadow-[inset_0_6px_18px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden">
-                {/* CRT Glass Screen (Phosphor Dark Green/Black + Scanlines + Curvature Shadow) */}
-                <div className="relative flex-1 min-h-0 bg-[#07110D] rounded-lg overflow-hidden flex flex-col border-2 border-[#020504] shadow-[inset_0_0_45px_rgba(0,0,0,0.95)] text-zinc-100">
+                {/* CRT Glass Screen (Phosphor Dark Green/Black or Crimson Noir + Scanlines) */}
+                <div
+                  className={cn(
+                    "relative flex-1 min-h-0 rounded-lg overflow-hidden flex flex-col border-2 border-[#020504] shadow-[inset_0_0_45px_rgba(0,0,0,0.95)] text-zinc-100",
+                    isNoirMode ? "bg-[#0D0607]" : "bg-[#07110D]"
+                  )}
+                >
                   {/* CRT Glass Scanlines & Vignette */}
                   <div
-                    className="pointer-events-none absolute inset-0 z-30 opacity-[0.22]"
+                    className={cn(
+                      "pointer-events-none absolute inset-0 z-30",
+                      isNoirMode ? "opacity-[0.30]" : "opacity-[0.22]"
+                    )}
                     style={{
                       backgroundImage:
                         "repeating-linear-gradient(0deg, rgba(0,0,0,0.55) 0px, rgba(0,0,0,0.55) 1px, transparent 1px, transparent 3px)",
                     }}
                   />
+                  {isNoirMode && (
+                    <svg
+                      viewBox="0 0 200 120"
+                      className="pointer-events-none absolute right-0 top-0 z-30 w-44 h-28 opacity-55"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M178,12 L152,28 L136,20 M152,28 L142,48 M152,28 L174,40"
+                        stroke="rgba(255,255,255,0.45)"
+                        strokeWidth="1.1"
+                        fill="none"
+                      />
+                    </svg>
+                  )}
                   <div
                     className="pointer-events-none absolute inset-0 z-30"
                     style={{
-                      background:
-                        "radial-gradient(circle at 50% 50%, transparent 62%, rgba(0,0,0,0.55) 100%)",
+                      background: isNoirMode
+                        ? "radial-gradient(circle at 50% 50%, transparent 50%, rgba(0,0,0,0.72) 100%)"
+                        : "radial-gradient(circle at 50% 50%, transparent 62%, rgba(0,0,0,0.55) 100%)",
                     }}
                   />
 
                   {/* Retro OS Top Bar inside CRT */}
-                  <div className="relative z-20 px-3 sm:px-4 py-2 bg-[#0D211A] border-b-2 border-emerald-500/30 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-emerald-300">
-                      <span className="w-2 h-2 bg-emerald-400 animate-pulse" />
-                      <span>HAG-QA OS v1.96</span>
-                      <span className="text-emerald-600 hidden sm:inline">//</span>
+                  <div
+                    className={cn(
+                      "relative z-20 px-3 sm:px-4 py-2 border-b-2 flex flex-wrap items-center justify-between gap-2",
+                      isNoirMode
+                        ? "bg-[#1B090B] border-red-500/40"
+                        : "bg-[#0D211A] border-emerald-500/30"
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "flex items-center gap-2 text-[11px] font-mono font-bold",
+                        isNoirMode ? "text-red-300" : "text-emerald-300"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "w-2 h-2 animate-pulse",
+                          isNoirMode ? "bg-red-500" : "bg-emerald-400"
+                        )}
+                      />
+                      <span>{isNoirMode ? "NOIR-OS v1.96" : "HAG-QA OS v1.96"}</span>
+                      <span className={cn("hidden sm:inline", isNoirMode ? "text-red-600" : "text-emerald-600")}>//</span>
                       <span className="text-[#FACC15] hidden sm:inline">
                         {scene === "projects"
-                          ? `PROJECTS.EXE (${projIndex + 1}/${projects.length})`
-                          : "SKILLS.SYS"}
+                          ? isNoirMode
+                            ? `CASE_FILES.EXE (${projIndex + 1}/${projects.length})`
+                            : `PROJECTS.EXE (${projIndex + 1}/${projects.length})`
+                          : isNoirMode
+                            ? "FORENSIC_TOOLS.SYS"
+                            : "SKILLS.SYS"}
                       </span>
                     </div>
 
@@ -879,7 +1281,14 @@ export function RetroStudio25D({
                   </div>
                   <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold">
                     <span>PWR</span>
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border border-emerald-900 shadow-[0_0_8px_#34d399]" />
+                    <span
+                      className={cn(
+                        "w-2.5 h-2.5 rounded-full border",
+                        isNoirMode
+                          ? "bg-red-500 border-red-950 shadow-[0_0_8px_#ef4444]"
+                          : "bg-emerald-400 border-emerald-900 shadow-[0_0_8px_#34d399]"
+                      )}
+                    />
                   </div>
                 </div>
               </div>
@@ -901,7 +1310,7 @@ export function RetroStudio25D({
             {/* Dark Blurred Studio Backdrop + Vignette */}
             <div
               className="pointer-events-none fixed inset-0 opacity-15 blur-md bg-cover bg-center"
-              style={{ backgroundImage: "url('/studio/retro-desk.jpg')" }}
+              style={{ backgroundImage: `url('${studioBg}')` }}
             />
             <div
               className="pointer-events-none fixed inset-0 opacity-[0.18]"
@@ -913,11 +1322,14 @@ export function RetroStudio25D({
 
             {/* Giant Aged Wooden-Framed 8-Bit Corkboard */}
             <div
-              className="relative z-10 max-w-6xl mx-auto border-[6px] sm:border-[14px] border-[#2E1A0F] shadow-[0_25px_80px_rgba(0,0,0,0.95)] p-3.5 sm:p-8 space-y-5 sm:space-y-6"
+              className={cn(
+                "relative z-10 max-w-6xl mx-auto border-[6px] sm:border-[14px] shadow-[0_25px_80px_rgba(0,0,0,0.95)] p-3.5 sm:p-8 space-y-5 sm:space-y-6 transition-colors",
+                isNoirMode ? "border-[#190E08]" : "border-[#2E1A0F]"
+              )}
               style={{
-                backgroundColor: "#5B3A23",
+                backgroundColor: isNoirMode ? "#3B2216" : "#5B3A23",
                 backgroundImage:
-                  "radial-gradient(rgba(20,10,5,0.45) 1px, transparent 1px), radial-gradient(rgba(168,124,86,0.22) 1px, transparent 1px)",
+                  "radial-gradient(rgba(20,10,5,0.5) 1px, transparent 1px), radial-gradient(rgba(168,124,86,0.18) 1px, transparent 1px)",
                 backgroundSize: "12px 12px",
                 backgroundPosition: "0 0, 6px 6px",
               }}
@@ -925,14 +1337,21 @@ export function RetroStudio25D({
               {/* Corkboard Header & Pinned Section Tabs */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b-2 border-[#2E1A0F]">
                 <div>
-                  <span className="inline-block px-2.5 py-0.5 bg-[#1C1008] border border-red-700/70 text-[#FACC15] text-[10px] font-mono font-bold uppercase tracking-widest shadow-[2px_2px_0_#000]">
-                    CASE_BOARD // 04 // SUBJECT: HAIKAL
+                  <span
+                    className={cn(
+                      "inline-block px-2.5 py-0.5 bg-[#1C1008] border text-[10px] font-mono font-bold uppercase tracking-widest shadow-[2px_2px_0_#000]",
+                      isNoirMode
+                        ? "border-red-500/60 text-red-400"
+                        : "border-red-700/70 text-[#FACC15]"
+                    )}
+                  >
+                    {isNoirMode ? "CRIME_CASE_BOARD // 04 // SUBJECT: HAIKAL" : "CASE_BOARD // 04 // SUBJECT: HAIKAL"}
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-pixel font-black text-[#FAF0CA] drop-shadow-[3px_3px_0_#1A0E07] mt-1.5">
                     {wallTab === "about" && (isEn ? "ABOUT & EXPERIENCE" : "TENTANG & PENGALAMAN")}
                     {wallTab === "certs" && (isEn ? "PINNED CERTIFICATES" : "SERTIFIKAT TERTEMPEL")}
                     {wallTab === "journey" && (isEn ? "EDUCATION & JOURNEY" : "PENDIDIKAN & PERJALANAN")}
-                    {wallTab === "gallery" && (isEn ? "POLAROID GALLERY" : "GALERI POLAROID")}
+                    {wallTab === "orgs" && (isEn ? "ORGANIZATIONS" : "ORGANISASI")}
                   </h2>
                 </div>
 
@@ -941,7 +1360,7 @@ export function RetroStudio25D({
                     { id: "about" as const, label: isEn ? "About & Exp" : "About & Exp" },
                     { id: "certs" as const, label: isEn ? "Certificates" : "Sertifikat" },
                     { id: "journey" as const, label: isEn ? "Education" : "Pendidikan" },
-                    { id: "gallery" as const, label: isEn ? "Gallery" : "Galeri" },
+                    { id: "orgs" as const, label: isEn ? "Organizations" : "Organisasi" },
                   ].map((tab) => {
                     const active = wallTab === tab.id;
                     return (
@@ -1105,32 +1524,136 @@ export function RetroStudio25D({
                 </div>
               )}
 
-              {/* TAB 4: POLAROID GALLERY */}
-              {wallTab === "gallery" && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 pt-2">
-                  {galleryItems.map((item, idx) => (
-                    <button
-                      key={item.id || idx}
-                      type="button"
-                      onClick={() => setSelectedPolaroid(item)}
-                      className="relative text-left p-2.5 pb-5 bg-[#EAE0C8] text-[#1A110B] shadow-[5px_5px_0_rgba(0,0,0,0.7)] rotate-[-1.5deg] odd:rotate-[1.5deg] hover:rotate-0 hover:scale-105 transition-transform cursor-pointer border-2 border-[#2A180D]"
-                    >
-                      <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-red-700 border-2 border-black shadow" />
-                      <div className="aspect-[4/3] overflow-hidden bg-zinc-900 border border-[#2A180D]/40">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={item.imageUrl}
-                          alt={item.title || "Polaroid"}
-                          className="w-full h-full object-cover contrast-105 saturate-90"
-                        />
+              {/* TAB 4: ORGANIZATIONS */}
+              {wallTab === "orgs" && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+                  {organizations.map((org, idx) => {
+                    const role = isEn && org.roleEn ? org.roleEn : org.role;
+                    const name = isEn && org.nameEn ? org.nameEn : org.name;
+                    const period = isEn && org.periodEn ? org.periodEn : org.period;
+                    const desc = isEn && org.descriptionEn ? org.descriptionEn : org.description;
+
+                    return (
+                      <div
+                        key={org.id || idx}
+                        className={cn(
+                          "relative p-5 text-[#1A110B] shadow-[6px_6px_0_rgba(0,0,0,0.75)] rotate-[-0.4deg] even:rotate-[0.4deg] border-2 border-[#2A180D] space-y-2.5",
+                          isNoirMode ? "bg-[#D5C8AA]" : "bg-[#EAE0C8]"
+                        )}
+                      >
+                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-4 h-4 bg-red-700 border-2 border-black shadow" />
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <h3 className="font-mono font-black text-sm text-[#1A110B]">{role}</h3>
+                            <p className="text-xs font-mono font-bold text-[#7C2D12] mt-0.5">{name}</p>
+                          </div>
+                          <span className="px-2 py-0.5 bg-[#2A180D]/10 border border-[#2A180D]/30 text-[10px] font-mono font-bold text-[#4A2C18] shrink-0">
+                            {period}
+                          </span>
+                        </div>
+                        {desc && (
+                          <p className="text-xs font-sans text-[#2A180D]/90 leading-relaxed whitespace-pre-line border-t border-[#2A180D]/20 pt-2">
+                            {desc}
+                          </p>
+                        )}
                       </div>
-                      <p className="mt-2 text-center font-mono text-[11px] font-black text-[#1A110B] truncate">
-                        {item.title || "Memory"}
-                      </p>
-                    </button>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
+
+            </div>
+          </motion.div>
+        )}
+
+        {/* ── SCENE 4B: DEDICATED POLAROID GALLERY VIEW ── */}
+        {scene === "gallery" && (
+          <motion.div
+            key="gallery"
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="relative w-full h-full overflow-y-auto hide-scrollbar p-3 sm:p-6 pt-14 pb-20 bg-[#0B0807]"
+            ref={scrollAreaRef}
+          >
+            <div
+              className="pointer-events-none fixed inset-0 opacity-15 blur-md bg-cover bg-center"
+              style={{ backgroundImage: `url('${studioBg}')` }}
+            />
+            <div
+              className="pointer-events-none fixed inset-0 opacity-[0.18]"
+              style={{
+                backgroundImage:
+                  "repeating-linear-gradient(0deg, rgba(0,0,0,0.5) 0px, rgba(0,0,0,0.5) 1px, transparent 1px, transparent 3px)",
+              }}
+            />
+
+            <div
+              className={cn(
+                "relative z-10 max-w-6xl mx-auto border-[6px] sm:border-[14px] shadow-[0_25px_80px_rgba(0,0,0,0.95)] p-3.5 sm:p-8 space-y-5 sm:space-y-6 transition-colors",
+                isNoirMode ? "border-[#190E08]" : "border-[#2E1A0F]"
+              )}
+              style={{
+                backgroundColor: isNoirMode ? "#3B2216" : "#5B3A23",
+                backgroundImage:
+                  "radial-gradient(rgba(20,10,5,0.5) 1px, transparent 1px), radial-gradient(rgba(168,124,86,0.18) 1px, transparent 1px)",
+                backgroundSize: "12px 12px",
+                backgroundPosition: "0 0, 6px 6px",
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-[#2E1A0F]/60">
+                <div>
+                  <span
+                    className={cn(
+                      "px-2 py-0.5 bg-[#1E120A] border text-[10px] font-mono font-bold uppercase tracking-widest",
+                      isNoirMode
+                        ? "border-red-500/45 text-red-400"
+                        : "border-[#C89D66]/40 text-[#FACC15]"
+                    )}
+                  >
+                    {isNoirMode ? "EVIDENCE_ARCHIVE // CRIME SCENE PHOTOS" : "POLAROID_ARCHIVE // EVIDENCE PHOTOS"}
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-pixel font-black text-[#FAF0CA] drop-shadow-[3px_3px_0_#1A0E07] mt-1.5">
+                    {isNoirMode
+                      ? isEn ? "EVIDENCE POLAROIDS" : "FOTO BUKTI POLAROID"
+                      : isEn ? "POLAROID GALLERY" : "GALERI POLAROID"}
+                  </h2>
+                </div>
+                <span className="px-3 py-1.5 bg-[#3A2315] text-[#E6D5B8] border-2 border-[#1A110B] shadow-[3px_3px_0_#000] font-mono text-xs font-bold">
+                  {galleryItems.length} {isEn ? "PHOTOS" : "FOTO"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 pt-2">
+                {galleryItems.map((item, idx) => (
+                  <button
+                    key={item.id || idx}
+                    type="button"
+                    onClick={() => setSelectedPolaroid(item)}
+                    className={cn(
+                      "relative text-left p-2.5 pb-5 text-[#1A110B] shadow-[5px_5px_0_rgba(0,0,0,0.75)] rotate-[-1.5deg] odd:rotate-[1.5deg] hover:rotate-0 hover:scale-105 transition-transform cursor-pointer border-2 border-[#2A180D]",
+                      isNoirMode ? "bg-[#D5C8AA]" : "bg-[#EAE0C8]"
+                    )}
+                  >
+                    <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-red-700 border-2 border-black shadow" />
+                    <div className="aspect-[4/3] overflow-hidden bg-zinc-900 border border-[#2A180D]/40">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title || "Polaroid"}
+                        className={cn(
+                          "w-full h-full object-cover",
+                          isNoirMode ? "contrast-125 saturate-[0.55] sepia-[0.2]" : "contrast-105 saturate-90"
+                        )}
+                      />
+                    </div>
+                    <p className="mt-2 text-center font-mono text-[11px] font-black text-[#1A110B] truncate">
+                      {item.title || "Memory"}
+                    </p>
+                  </button>
+                ))}
+              </div>
             </div>
           </motion.div>
         )}
@@ -1148,18 +1671,25 @@ export function RetroStudio25D({
           >
             <div
               className="pointer-events-none fixed inset-0 opacity-15 blur-md bg-cover bg-center"
-              style={{ backgroundImage: "url('/studio/retro-desk.jpg')" }}
+              style={{ backgroundImage: `url('${studioBg}')` }}
             />
 
             <div className="relative z-10 max-w-4xl mx-auto">
-              <div className="relative bg-[#EAE0C8] text-[#1A110B] p-4 sm:p-6 border-2 border-[#2A180D] shadow-[8px_8px_0_rgba(0,0,0,0.85)] space-y-4">
+              <div
+                className={cn(
+                  "relative text-[#1A110B] p-4 sm:p-6 border-2 border-[#2A180D] shadow-[8px_8px_0_rgba(0,0,0,0.85)] space-y-4 transition-colors",
+                  isNoirMode ? "bg-[#D5C8AA]" : "bg-[#EAE0C8]"
+                )}
+              >
                 <span className="absolute -top-2.5 left-8 w-4 h-4 bg-red-700 border-2 border-black shadow-[2px_2px_0_#000]" />
                 <span className="absolute -top-2.5 right-8 w-4 h-4 bg-red-700 border-2 border-black shadow-[2px_2px_0_#000]" />
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-[#2A180D]/25">
                   <div>
                     <span className="text-[11px] font-mono font-black uppercase tracking-widest text-[#7C2D12]">
-                      [ DOCUMENT // CURRICULUM VITAE ]
+                      {isNoirMode
+                        ? "[ CLASSIFIED DOSSIER // CURRICULUM VITAE ]"
+                        : "[ DOCUMENT // CURRICULUM VITAE ]"}
                     </span>
                     <h2 className="text-lg sm:text-xl font-pixel font-black text-[#1A110B] mt-0.5">
                       CV — HAIKAL AL GHIFARI

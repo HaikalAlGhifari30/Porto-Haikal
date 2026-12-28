@@ -2,16 +2,44 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useSafeLang } from "@/store/lang";
-import { ArrowRight, Wrench, CheckCircle2 } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Compass,
+  Sparkles,
+  Star,
+  Zap,
+  X,
+  Gamepad2,
+} from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePathname } from "next/navigation";
+
+const LOADING_DURATION_MS = 3200;
+
+function formatHudClock(date: Date, isEn: boolean) {
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  const daysId = ["MINGGU", "SENIN", "SELASA", "RABU", "KAMIS", "JUMAT", "SABTU"];
+  const daysEn = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const monthsId = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"];
+  const monthsEn = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+  const dayName = isEn ? daysEn[date.getDay()] : daysId[date.getDay()];
+  const monthName = isEn ? monthsEn[date.getMonth()] : monthsId[date.getMonth()];
+  return {
+    time: `${hours}.${minutes}`,
+    dateLabel: `${dayName}, ${date.getDate()} ${monthName}`,
+  };
+}
 
 export function DevNoticeModal() {
   const pathname = usePathname();
   const { lang } = useSafeLang();
   const isEn = lang === "en";
   const [isOpen, setIsOpen] = useState(false);
-  const [countdown, setCountdown] = useState(3);
+  const [progress, setProgress] = useState(0);
+  const [clock, setClock] = useState(() => formatHudClock(new Date(), isEn));
 
   const handleDismiss = useCallback(() => {
     try {
@@ -23,40 +51,76 @@ export function DevNoticeModal() {
   }, []);
 
   useEffect(() => {
+    setClock(formatHudClock(new Date(), isEn));
+  }, [isEn]);
+
+  useEffect(() => {
     if (pathname?.startsWith("/cms")) return;
     try {
       const hasSeen = sessionStorage.getItem("hasSeenDevNotice");
       if (!hasSeen) {
         setIsOpen(true);
-        setCountdown(3);
+        setProgress(0);
       }
     } catch {
       setIsOpen(true);
-      setCountdown(3);
+      setProgress(0);
     }
   }, [pathname]);
 
-  // Countdown timer: automatically close popup after 3 seconds
+  // Smooth loading progress from 0% to 100%, then auto-enter
   useEffect(() => {
     if (!isOpen) return;
 
-    const interval = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          handleDismiss();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    const startTime = performance.now();
+    let frameId = 0;
+    let closeTimeout: ReturnType<typeof setTimeout> | null = null;
 
-    return () => clearInterval(interval);
+    const tick = (now: number) => {
+      const elapsed = now - startTime;
+      const pct = Math.min(100, Math.round((elapsed / LOADING_DURATION_MS) * 100));
+      setProgress(pct);
+
+      if (pct < 100) {
+        frameId = requestAnimationFrame(tick);
+      } else {
+        closeTimeout = setTimeout(() => {
+          handleDismiss();
+        }, 250);
+      }
+    };
+
+    frameId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      if (closeTimeout) clearTimeout(closeTimeout);
+    };
   }, [isOpen, handleDismiss]);
 
   if (pathname?.startsWith("/cms")) {
     return null;
   }
+
+  const completedTasks = [
+    {
+      label: isEn ? "Portfolio scenes & 2.5D room" : "Scene portofolio & ruang 2.5D",
+      threshold: 25,
+    },
+    {
+      label: isEn ? "Brokal AI & Live Chat" : "Brokal AI & Live Chat",
+      threshold: 55,
+    },
+    {
+      label: isEn ? "QA Case Studies & Bug Logs" : "Studi Kasus QA & Bug Logs",
+      threshold: 85,
+    },
+  ];
+
+  const remainingSeconds = Math.max(
+    0,
+    Math.ceil(((100 - progress) / 100) * (LOADING_DURATION_MS / 1000))
+  );
 
   return (
     <AnimatePresence>
@@ -70,107 +134,174 @@ export function DevNoticeModal() {
           onClick={(e) => {
             if (e.target === e.currentTarget) handleDismiss();
           }}
-          className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-xs cursor-pointer"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-sm cursor-pointer"
         >
           <motion.div
-            initial={{ scale: 0.94, opacity: 0, y: 15 }}
+            initial={{ scale: 0.95, opacity: 0, y: 14 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.94, opacity: 0, y: 15 }}
+            exit={{ scale: 0.95, opacity: 0, y: 14 }}
             transition={{ duration: 0.25, ease: "easeOut" }}
             onClick={(e) => e.stopPropagation()}
             data-no-scene-scroll="true"
-            className="relative w-full max-w-md bg-[#FAF6ED] dark:bg-[#151B22] border-3 sm:border-4 border-black dark:border-white shadow-retro-lg text-black dark:text-white overflow-hidden my-auto cursor-default"
+            className="relative w-full max-w-lg rounded-2xl bg-[#111622]/95 border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.65)] text-white overflow-hidden my-auto cursor-default"
           >
-            {/* 8-Bit Retro Title Bar */}
-            <div className="p-3 bg-[#FACC15] border-b-2 border-black dark:border-white flex items-center justify-between text-black select-none">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 bg-black inline-block shrink-0" />
-                <span className="font-pixel text-[11px] sm:text-xs font-black uppercase tracking-wider">
-                  SYSTEM NOTICE // DEV LOG
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="px-1.5 py-0.5 bg-black text-[#FACC15] font-mono text-[10px] font-bold border border-black flex items-center gap-1 shadow-retro-xs">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse inline-block" />
-                  {countdown}s
-                </span>
-                <span className="px-2 py-0.5 bg-white border border-black font-pixel text-[10px] font-bold shadow-retro-xs">
-                  BUILD v1.0
-                </span>
-              </div>
-            </div>
+            {/* Subtle warm top glow */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-amber-400/12 via-emerald-400/5 to-transparent" />
 
-            {/* Auto-close Progress Bar */}
-            <div className="w-full bg-black/10 dark:bg-white/10 h-1 overflow-hidden">
-              <motion.div
-                initial={{ width: "100%" }}
-                animate={{ width: "0%" }}
-                transition={{ duration: 3, ease: "linear" }}
-                className="h-full bg-black dark:bg-[#FACC15]"
-              />
-            </div>
-
-            {/* Modal Content Body */}
-            <div className="p-5 sm:p-7 space-y-4 sm:space-y-5 text-center flex flex-col items-center">
-              
-              {/* Header Icon Box */}
-              <div className="relative w-14 h-14 sm:w-16 sm:h-16 bg-[#FACC15] border-3 border-black dark:border-white shadow-retro-sm flex items-center justify-center shrink-0">
-                <Wrench className="w-7 h-7 sm:w-8 sm:h-8 text-black" />
-                <span className="absolute -top-1.5 -right-1.5 flex h-3.5 w-3.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border border-black/40" />
-                </span>
-              </div>
-
-              {/* Title & Description */}
-              <div className="space-y-2">
-                <div className="inline-block px-3 py-1 bg-white dark:bg-[#0E1217] border-2 border-black dark:border-white shadow-retro-xs text-black dark:text-white font-pixel text-[10px] sm:text-[11px] uppercase font-bold tracking-wider">
-                  ● {isEn ? "UNDER ACTIVE DEVELOPMENT" : "DALAM TAHAP PENGEMBANGAN"}
+            {/* Top Game HUD Header */}
+            <div className="relative px-4 sm:px-5 pt-4 pb-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+              {/* Left: Clock + Date + Location (inspired by game HUD) */}
+              <div className="flex items-center gap-3.5">
+                <div>
+                  <div className="text-2xl sm:text-[26px] font-black leading-none tracking-tight text-white tabular-nums">
+                    {clock.time}
+                  </div>
+                  <div className="mt-1 text-[10px] font-bold tracking-wider uppercase text-zinc-300">
+                    {clock.dateLabel}
+                  </div>
+                  <div className="text-[9px] font-semibold tracking-wider uppercase text-amber-300/90">
+                    {isEn ? "HAIKAL'S QA BASE" : "MARKAS QA HAIKAL"}
+                  </div>
                 </div>
 
-                <h2 className="text-lg sm:text-2xl font-pixel font-black tracking-tight text-black dark:text-white uppercase leading-snug">
-                  {isEn ? "WEBSITE UNDER IMPLEMENTATION" : "WEBSITE DALAM IMPLEMENTASI"}
-                </h2>
+                <div className="hidden xs:block h-10 w-px bg-white/10" />
 
-                <p className="font-sans text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed font-medium max-w-sm mx-auto">
-                  {isEn
-                    ? "Welcome to Haikal Al Ghifari's portfolio. This website is continuously updated with new features, test cases, and quality improvements."
-                    : "Selamat datang di portofolio Haikal Al Ghifari. Website ini sedang dalam tahap pengembangan & penyempurnaan fitur secara berkelanjutan."}
-                </p>
-              </div>
-
-              {/* Status Checklist Box */}
-              <div className="w-full p-3 bg-white dark:bg-[#0E1217] border-2 border-black dark:border-white shadow-retro-xs text-left space-y-1.5 font-mono text-[11px]">
-                <div className="flex items-center gap-2 text-zinc-800 dark:text-zinc-200">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-yellow-400 shrink-0" />
-                  <span className="font-semibold">{isEn ? "Full portfolio scenes active" : "Semua scene portofolio aktif"}</span>
-                </div>
-                <div className="flex items-center gap-2 text-zinc-800 dark:text-zinc-200">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-yellow-400 shrink-0" />
-                  <span className="font-semibold">{isEn ? "Brokal AI & Live chat online" : "Brokal AI & Live chat online"}</span>
+                {/* Reputation Stars + Energy/Loading Bar */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-400">
+                      {isEn ? "QUALITY" : "REPUTASI"}
+                    </span>
+                    <div className="flex items-center gap-0.5 text-amber-400">
+                      {Array.from({ length: 5 }).map((_, idx) => (
+                        <Star key={idx} className="w-3 h-3 fill-amber-400 text-amber-400" />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 flex items-center gap-1">
+                      <Zap className="w-3 h-3 fill-emerald-400" />
+                      {isEn ? "ENERGY" : "ENERGI"} {progress}%
+                    </span>
+                    <div className="w-24 sm:w-28 h-2 rounded-full bg-white/10 overflow-hidden border border-white/10">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-[width] duration-75"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Action Button: Lanjutkan */}
-              <div className="w-full pt-1">
+              {/* Right: Status Pills + Close */}
+              <div className="flex items-center gap-1.5 ml-auto">
+                <span className="px-2.5 py-1 rounded-full bg-amber-400 text-zinc-950 font-bold text-[10px] uppercase tracking-wider flex items-center gap-1 shadow-sm">
+                  <Gamepad2 className="w-3 h-3" />
+                  QA SIM
+                </span>
                 <button
                   onClick={handleDismiss}
-                  className="w-full py-3 sm:py-3.5 px-6 bg-[#FACC15] hover:bg-yellow-300 text-black font-pixel text-xs sm:text-sm font-black uppercase tracking-wider border-2 border-black dark:border-white shadow-retro btn-retro flex items-center justify-center gap-2 cursor-pointer transition-all active:translate-x-0.5 active:translate-y-0.5"
+                  aria-label={isEn ? "Close" : "Tutup"}
+                  className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-zinc-300 hover:text-white transition-colors cursor-pointer"
                 >
-                  <span>
-                    {isEn
-                      ? `PRESS START // CONTINUE (${countdown}s)`
-                      : `MULAI JELAJAHI // LANJUTKAN (${countdown}s)`}
-                  </span>
-                  <ArrowRight className="w-4 h-4 stroke-[3]" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               </div>
+            </div>
 
-              {/* Footer Note */}
-              <p className="font-pixel text-[10px] text-zinc-600 dark:text-zinc-400 uppercase tracking-wider pt-0.5">
-                HAIKAL AL GHIFARI // PORTFOLIO 2026
-              </p>
+            {/* Main HUD Body */}
+            <div className="relative p-4 sm:p-5 space-y-3.5">
+              {/* Active Mission Card (inspired by MISI panel) */}
+              <div className="rounded-xl bg-[#0B0F17]/90 border border-white/12 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                    <Compass className="w-3.5 h-3.5" />
+                    <span>{isEn ? "ACTIVE MISSION" : "MISI HARI INI"}</span>
+                  </div>
+                  <span className="text-[10px] font-mono text-zinc-400">
+                    {completedTasks.filter((t) => progress >= t.threshold).length}/{completedTasks.length}
+                  </span>
+                </div>
 
+                {/* Highlighted Active Quest */}
+                <div className="rounded-lg bg-gradient-to-r from-emerald-500/20 via-emerald-500/10 to-transparent border border-emerald-400/35 px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                      {isEn ? "Explore Haikal's Portfolio" : "Jelajahi Portofolio Haikal"}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/30 text-[10px] font-bold text-emerald-200">
+                      COMO 1907
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-zinc-200 font-medium">
+                    {isEn
+                      ? "Quality Assurance Specialist • Manual, E2E & Regression Testing"
+                      : "Quality Assurance Specialist • Manual, E2E & Regression Testing"}
+                  </p>
+                </div>
+
+                {/* Checklist items */}
+                <div className="space-y-1.5 pt-0.5">
+                  {completedTasks.map((task) => {
+                    const done = progress >= task.threshold;
+                    return (
+                      <div
+                        key={task.label}
+                        className="flex items-center justify-between text-xs px-1"
+                      >
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2
+                            className={`w-3.5 h-3.5 transition-colors ${
+                              done ? "text-emerald-400" : "text-zinc-600"
+                            }`}
+                          />
+                          <span
+                            className={`transition-colors ${
+                              done ? "text-zinc-200 font-medium" : "text-zinc-500"
+                            }`}
+                          >
+                            {task.label}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[10px] font-mono ${
+                            done ? "text-emerald-400" : "text-zinc-600"
+                          }`}
+                        >
+                          {done ? "READY" : "..."}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Bottom Action Bar (inspired by warm cream button in game HUD) */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+                <div className="flex items-center gap-2 text-xs text-zinc-300">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <span>
+                    {progress < 100
+                      ? isEn
+                        ? `Preparing workspace... (${remainingSeconds}s)`
+                        : `Menyiapkan ruang kerja... (${remainingSeconds}d)`
+                      : isEn
+                        ? "Workspace ready!"
+                        : "Ruang kerja siap!"}
+                  </span>
+                </div>
+
+                <button
+                  onClick={handleDismiss}
+                  className="px-5 py-2.5 rounded-xl bg-[#F6E8B1] hover:bg-[#FDE68A] text-zinc-950 font-extrabold text-xs sm:text-sm tracking-wide shadow-[0_4px_0_#B49746] active:translate-y-0.5 active:shadow-[0_2px_0_#B49746] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>
+                    {isEn ? "ENTER PORTFOLIO" : "MASUK PORTOFOLIO"}
+                  </span>
+                  <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                </button>
+              </div>
             </div>
           </motion.div>
         </motion.div>

@@ -136,40 +136,6 @@ export function ModernPortfolioContainer({
       data-ui-preset="modern"
       className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#0A0E17] text-zinc-100 relative"
     >
-      {/* Minimal Bottom-Left Utility Controls (Zero Top Header, spaced after Radio + SFX) */}
-      <div className="absolute bottom-3.5 left-[8.25rem] sm:bottom-4 sm:left-44 z-40 flex items-center gap-1.5">
-        <SlidingSegment
-          layoutId="modern-lang-switch"
-          value={lang}
-          onChange={(val) => setLang(val)}
-          options={[
-            { value: "id", label: "ID" },
-            { value: "en", label: "EN" },
-          ]}
-          className="p-0.5 rounded-full bg-zinc-950/75 border border-white/15 backdrop-blur-md"
-          pillClassName="rounded-full bg-zinc-800 shadow-xs"
-          itemClassName="px-2 py-1 text-[11px] font-mono font-semibold text-zinc-200"
-        />
-
-        {isLoggedIn ? (
-          <Link
-            href="/cms"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-white/15 bg-zinc-950/75 backdrop-blur-md text-[11px] font-mono font-semibold hover:border-[#FACC15]/60 transition-colors text-white"
-            title="Dasbor CMS Admin"
-          >
-            <LayoutDashboard className="w-3 h-3 text-[#FACC15]" />
-            <span>CMS</span>
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={handleSecretTrigger}
-            className="w-2.5 h-2.5 rounded-full bg-white/10 hover:bg-[#FACC15]/40 transition-colors cursor-default"
-            aria-label="Studio Version Dot"
-          />
-        )}
-      </div>
-
       {/* Lightweight 2.5D Retro Studio Flow */}
       <div className="flex-1 min-h-0 relative">
         <RetroStudio25D
@@ -182,6 +148,40 @@ export function ModernPortfolioContainer({
           organizations={organizations}
           galleryItems={galleryItems}
           isEn={isEn}
+          bottomLeftSlot={
+            <>
+              <SlidingSegment
+                layoutId="modern-lang-switch"
+                value={lang}
+                onChange={(val) => setLang(val)}
+                options={[
+                  { value: "id", label: "ID" },
+                  { value: "en", label: "EN" },
+                ]}
+                className="p-0.5 rounded-full bg-zinc-950/75 border border-white/15 backdrop-blur-md"
+                pillClassName="rounded-full bg-zinc-800 shadow-xs"
+                itemClassName="px-2 py-1 text-[10px] sm:text-[11px] font-mono font-semibold text-zinc-200"
+              />
+
+              {isLoggedIn ? (
+                <Link
+                  href="/cms"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-white/15 bg-zinc-950/75 backdrop-blur-md text-[10px] sm:text-[11px] font-mono font-semibold hover:border-[#FACC15]/60 transition-colors text-white"
+                  title="Dasbor CMS Admin"
+                >
+                  <LayoutDashboard className="w-3 h-3 text-[#FACC15]" />
+                  <span>CMS</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSecretTrigger}
+                  className="w-2.5 h-2.5 rounded-full bg-white/10 hover:bg-[#FACC15]/40 transition-colors cursor-default"
+                  aria-label="Studio Version Dot"
+                />
+              )}
+            </>
+          }
         />
       </div>
 

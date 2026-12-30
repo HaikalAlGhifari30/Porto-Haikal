@@ -40,7 +40,6 @@ const silkscreen = Silkscreen({
 
 import { FloatingButtonsServer } from "@/components/floating-buttons-server";
 import { DevNoticeModal } from "@/components/dev-notice-modal";
-import { SplashScreen } from "@/components/splash-screen";
 
 export const metadata: Metadata = {
   title: "Haikal Al Ghifari — Quality Assurance Specialist Portfolio",
@@ -105,7 +104,6 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-[#FAF6ED] dark:bg-[#030712] text-zinc-900 dark:text-slate-100 antialiased">
         <ThemeProvider defaultTheme="light">
-            <SplashScreen />
             {children}
             <FloatingButtonsServer />
             <DevNoticeModal />

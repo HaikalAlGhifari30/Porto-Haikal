@@ -103,6 +103,11 @@ model Settings {
 
   // Frontend UI Preset ("retro" = UI A, "modern" = UI B)
   uiPreset       String   @default("retro")
+
+  // Studio Radio Music Settings (YouTube URL or uploaded audio URL)
+  radioNormalUrl String?
+  radioNoirUrl   String?
+  radioSameTrack Boolean  @default(false)
   
   updatedAt        DateTime @default(now()) @updatedAt
 }

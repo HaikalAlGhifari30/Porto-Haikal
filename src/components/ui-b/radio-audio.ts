@@ -1,11 +1,31 @@
 export type RadioMode = "normal" | "noir";
 export type NormalTrackType = "lofi-synth" | "mp3";
+export type RadioStatus = "idle" | "loading" | "playing" | "fallback";
+
+export interface RadioUrlConfig {
+  normalUrl?: string | null;
+  noirUrl?: string | null;
+  sameTrack?: boolean;
+}
+
+function extractYouTubeId(url: string): string | null {
+  try {
+    const trimmed = url.trim();
+    if (!trimmed) return null;
+    const match = trimmed.match(
+      /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+    );
+    return match?.[1] || null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Vintage Radio Audio Engine:
- * - Normal mode supports both a built-in Web Audio Lo-Fi Beat Generator (chords + soft drums + vinyl crackle)
- *   and custom MP3 files in /public/audio/.
- * - Noir mode checks /audio/noir.mp3 or falls back to a dark detective ambient generator.
+ * - Supports CMS-configured YouTube URLs (hidden IFrame player) & uploaded Audio URLs
+ *   for Normal mode, Noir mode, or shared across both themes.
+ * - Falls back to built-in Web Audio Lo-Fi Beat / Noir Ambient generators & local MP3s.
  */
 class VintageRadioEngine {
   private ctx: AudioContext | null = null;
@@ -16,7 +36,56 @@ class VintageRadioEngine {
   private masterGain: GainNode | null = null;
   private vinylSource: AudioBufferSourceNode | null = null;
   private htmlAudio: HTMLAudioElement | null = null;
+  private ytPlayer: any = null;
+  private ytContainer: HTMLDivElement | null = null;
+  private activeCustomUrl: string | null = null;
+  private statusListeners = new Set<(status: RadioStatus) => void>();
   private step = 0;
+
+  subscribeStatus(cb: (status: RadioStatus) => void): () => void {
+    this.statusListeners.add(cb);
+    return () => {
+      this.statusListeners.delete(cb);
+    };
+  }
+
+  private emitStatus(status: RadioStatus) {
+    this.statusListeners.forEach((cb) => cb(status));
+  }
+
+  async previewUrl(url: string, mode: RadioMode = "normal"): Promise<void> {
+    this.stop();
+    this.mode = mode;
+    this.isPlaying = true;
+    this.step = 0;
+    const trimmed = url.trim();
+    if (!trimmed) {
+      await this.startSynthLoop(mode);
+      this.emitStatus("playing");
+      return;
+    }
+    const ytId = extractYouTubeId(trimmed);
+    if (ytId) {
+      this.activeCustomUrl = trimmed;
+      await this.playYouTube(ytId);
+      return;
+    }
+    this.emitStatus("loading");
+    const ok = await this.tryPlayAudioUrl(trimmed);
+    if (ok) {
+      this.activeCustomUrl = trimmed;
+      this.emitStatus("playing");
+    } else if (this.isPlaying) {
+      this.emitStatus("fallback");
+      await this.startSynthLoop(mode);
+    }
+  }
+
+  private config: RadioUrlConfig = {
+    normalUrl: null,
+    noirUrl: null,
+    sameTrack: false,
+  };
 
   // Warm Lo-Fi jazz 7th chords (Fmaj7 - Em7 - Dm7 - Cmaj7)
   private lofiChords = [
@@ -34,14 +103,45 @@ class VintageRadioEngine {
     [92.5, 110.0, 138.59, 174.61],
   ];
 
+  configureUrls(cfg: RadioUrlConfig) {
+    this.config = {
+      normalUrl: cfg.normalUrl?.trim() || null,
+      noirUrl: cfg.noirUrl?.trim() || null,
+      sameTrack: Boolean(cfg.sameTrack),
+    };
+  }
+
+  hasCustomTrackForMode(mode: RadioMode = this.mode): boolean {
+    return Boolean(this.resolveTargetUrl(mode));
+  }
+
+  private resolveTargetUrl(mode: RadioMode): string | null {
+    if (this.config.sameTrack) {
+      return this.config.normalUrl || this.config.noirUrl || null;
+    }
+    return mode === "noir" ? this.config.noirUrl || null : this.config.normalUrl || null;
+  }
+
   getTrackLabel(isEn = false): string {
+    const customUrl = this.resolveTargetUrl(this.mode);
+    if (customUrl) {
+      return extractYouTubeId(customUrl) ? "YT" : isEn ? "AUDIO" : "LAGU";
+    }
     if (this.mode === "noir") return "NOIR";
     return this.normalTrack === "lofi-synth" ? "LO-FI" : isEn ? "MP3" : "LAGU";
   }
 
   async setMode(mode: RadioMode) {
     if (this.mode === mode) return;
+    const prevUrl = this.resolveTargetUrl(this.mode);
+    const nextUrl = this.resolveTargetUrl(mode);
     this.mode = mode;
+
+    // Keep playing uninterrupted if sameTrack is enabled or both modes resolve to the exact same URL
+    if (this.isPlaying && prevUrl && nextUrl && prevUrl === nextUrl) {
+      return;
+    }
+
     if (this.isPlaying) {
       this.stop();
       await this.start(mode);
@@ -73,22 +173,66 @@ class VintageRadioEngine {
     this.isPlaying = true;
     this.step = 0;
 
+    // 1. Check CMS-configured URL first (YouTube or Audio URL)
+    const customUrl = this.resolveTargetUrl(mode);
+    if (customUrl) {
+      const ytId = extractYouTubeId(customUrl);
+      if (ytId) {
+        this.activeCustomUrl = customUrl;
+        await this.playYouTube(ytId);
+        return;
+      }
+
+      const playedCustomAudio = await this.tryPlayAudioUrl(customUrl);
+      if (playedCustomAudio) {
+        this.activeCustomUrl = customUrl;
+        this.emitStatus("playing");
+        return;
+      }
+    }
+
+    this.activeCustomUrl = null;
+
+    // 2. Built-in Noir mode fallback
     if (mode === "noir") {
       const playedMp3 = await this.tryPlayMp3(["/audio/noir.mp3"]);
-      if (playedMp3) return;
+      if (playedMp3) {
+        this.emitStatus("playing");
+        return;
+      }
       await this.startSynthLoop("noir");
+      this.emitStatus("playing");
       return;
     }
 
+    // 3. Built-in Normal mode fallback (MP3 or Lo-Fi synth)
     if (this.normalTrack === "mp3") {
       const playedMp3 = await this.tryPlayMp3([
         encodeURI("/audio/The_Macarons_Project_-_Put_Your_Head_On_My_Shoulder_(mp3.pm).mp3"),
         "/audio/radio.mp3",
       ]);
-      if (playedMp3) return;
+      if (playedMp3) {
+        this.emitStatus("playing");
+        return;
+      }
     }
 
     await this.startSynthLoop("normal");
+    this.emitStatus("playing");
+  }
+
+  private async tryPlayAudioUrl(src: string): Promise<boolean> {
+    try {
+      if (!this.isPlaying) return false;
+      this.htmlAudio = new Audio(src);
+      this.htmlAudio.loop = true;
+      this.htmlAudio.volume = 0.45;
+      await this.htmlAudio.play();
+      return true;
+    } catch {
+      this.htmlAudio = null;
+      return false;
+    }
   }
 
   private async tryPlayMp3(candidates: string[]): Promise<boolean> {
@@ -107,6 +251,115 @@ class VintageRadioEngine {
       }
     }
     return false;
+  }
+
+  private loadYouTubeApi(): Promise<void> {
+    return new Promise((resolve) => {
+      if (typeof window === "undefined") {
+        resolve();
+        return;
+      }
+      const win = window as any;
+      if (win.YT && win.YT.Player) {
+        resolve();
+        return;
+      }
+
+      const prevCallback = win.onYouTubeIframeAPIReady;
+      win.onYouTubeIframeAPIReady = () => {
+        if (typeof prevCallback === "function") prevCallback();
+        resolve();
+      };
+
+      if (!document.getElementById("hag-yt-iframe-api")) {
+        const tag = document.createElement("script");
+        tag.id = "hag-yt-iframe-api";
+        tag.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(tag);
+      }
+    });
+  }
+
+  private async playYouTube(videoId: string) {
+    if (typeof window === "undefined") return;
+    this.emitStatus("loading");
+    await this.loadYouTubeApi();
+    if (!this.isPlaying) return;
+
+    this.destroyYouTube();
+
+    const container = document.createElement("div");
+    container.id = "hag-yt-radio-player";
+    container.style.position = "fixed";
+    container.style.width = "1px";
+    container.style.height = "1px";
+    container.style.opacity = "0.001";
+    container.style.pointerEvents = "none";
+    container.style.bottom = "0";
+    container.style.left = "0";
+    document.body.appendChild(container);
+    this.ytContainer = container;
+
+    const YT = (window as any).YT;
+    if (!YT?.Player) return;
+
+    this.ytPlayer = new YT.Player(container, {
+      height: "1",
+      width: "1",
+      videoId,
+      playerVars: {
+        autoplay: 1,
+        loop: 1,
+        playlist: videoId,
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
+        modestbranding: 1,
+      },
+      events: {
+        onReady: (event: any) => {
+          if (!this.isPlaying) {
+            this.destroyYouTube();
+            return;
+          }
+          try {
+            event.target.setVolume(45);
+            event.target.playVideo();
+            this.emitStatus("playing");
+          } catch {
+            // ignore player errors
+          }
+        },
+        onError: () => {
+          // Fallback to built-in synth if YouTube video blocks embedding
+          this.destroyYouTube();
+          if (this.isPlaying) {
+            this.emitStatus("fallback");
+            void this.startSynthLoop(this.mode);
+          }
+        },
+      },
+    });
+  }
+
+  private destroyYouTube() {
+    if (this.ytPlayer) {
+      try {
+        this.ytPlayer.stopVideo?.();
+        this.ytPlayer.destroy?.();
+      } catch {
+        // ignore destroy error
+      }
+      this.ytPlayer = null;
+    }
+    if (this.ytContainer) {
+      try {
+        this.ytContainer.remove();
+      } catch {
+        // ignore DOM remove error
+      }
+      this.ytContainer = null;
+    }
   }
 
   private async startSynthLoop(mode: RadioMode) {
@@ -129,7 +382,6 @@ class VintageRadioEngine {
 
     this.startVinylCrackle(mode);
 
-    // 75 BPM eighth-note / quarter-note groove (400ms per step)
     const stepMs = mode === "noir" ? 650 : 400;
     this.tickStep(mode);
     this.intervalId = window.setInterval(() => {
@@ -144,7 +396,6 @@ class VintageRadioEngine {
     const data = buffer.getChannelData(0);
 
     for (let i = 0; i < bufferSize; i++) {
-      // Subtle dust crackle spikes + very soft tape hiss
       const rand = Math.random();
       data[i] = rand > 0.996 ? (Math.random() * 2 - 1) * 0.45 : (Math.random() * 2 - 1) * 0.025;
     }
@@ -172,22 +423,18 @@ class VintageRadioEngine {
     if (!this.ctx || !this.masterGain) return;
     const barStep = this.step % 8;
 
-    // Trigger chord on beat 0 of every 8-step bar
     if (barStep === 0) {
       const chordIdx = Math.floor(this.step / 8);
       this.playChord(mode, chordIdx);
     }
 
     if (mode === "normal") {
-      // Soft lo-fi kick on steps 0, 3, 4
       if (barStep === 0 || barStep === 3 || barStep === 4) {
         this.playKick();
       }
-      // Soft brushed snare on steps 2, 6
       if (barStep === 2 || barStep === 6) {
         this.playSnare();
       }
-      // Subtle closed hi-hat on every even step
       if (barStep % 2 === 0) {
         this.playHat();
       }
@@ -210,7 +457,6 @@ class VintageRadioEngine {
       const gain = this.ctx.createGain();
 
       osc.type = idx % 2 === 0 ? "triangle" : "sine";
-      // Slight lo-fi detune warmth
       osc.frequency.setValueAtTime(freq * (1 + (idx - 1.5) * 0.0015), now + idx * 0.045);
 
       filter.type = "lowpass";
@@ -304,6 +550,8 @@ class VintageRadioEngine {
 
   stop() {
     this.isPlaying = false;
+    this.activeCustomUrl = null;
+    this.emitStatus("idle");
     if (this.intervalId !== null) {
       window.clearInterval(this.intervalId);
       this.intervalId = null;
@@ -322,6 +570,7 @@ class VintageRadioEngine {
       this.htmlAudio.currentTime = 0;
       this.htmlAudio = null;
     }
+    this.destroyYouTube();
     if (this.masterGain && this.ctx) {
       try {
         this.masterGain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.15);

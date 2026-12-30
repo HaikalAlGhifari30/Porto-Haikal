@@ -5,7 +5,8 @@ import { FooterSettingsForm } from "@/components/cms/footer-settings-form";
 import { getWhatsAppAdmins } from "@/actions/whatsapp-admin";
 import { WhatsAppAdminCMS } from "@/components/cms/whatsapp-admin-cms";
 import { UiPresetSwitcher } from "@/components/cms/ui-preset-switcher";
-import { User, MessageCircle, Share2, LayoutTemplate } from "lucide-react";
+import { RadioSettingsForm } from "@/components/cms/radio-settings-form";
+import { User, MessageCircle, Share2, LayoutTemplate, Music } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -35,6 +36,19 @@ export default async function SettingsPage() {
                 </CardHeader>
                 <CardContent className="p-2.5 sm:p-6">
                     <UiPresetSwitcher initialPreset={(settings as any)?.uiPreset} />
+                </CardContent>
+            </Card>
+
+            {/* 0.5 Pengaturan Musik Radio Studio (YouTube / MP3, Normal & Noir) */}
+            <Card className="bg-white dark:bg-[#151B22] border-2 border-black dark:border-white rounded-2xl overflow-hidden shadow-retro-sm">
+                <CardHeader className="border-b-2 border-black/10 dark:border-white/10 bg-[#FAF6ED] dark:bg-[#0E1217] px-3.5 sm:px-6 py-3 sm:py-4">
+                    <CardTitle className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <Music className="w-5 h-5 text-amber-500 dark:text-[#FACC15]" />
+                        Musik Radio Studio (Normal & Noir)
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="p-2.5 sm:p-6">
+                    <RadioSettingsForm settings={settings} />
                 </CardContent>
             </Card>
 

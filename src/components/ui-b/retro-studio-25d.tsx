@@ -14,6 +14,7 @@ import {
   Download,
   ExternalLink,
   GraduationCap,
+  Loader2,
   Mail,
   MapPin,
   Monitor,
@@ -30,7 +31,8 @@ import {
   X,
 } from "lucide-react";
 import { FaGithub, FaInstagram, FaLinkedin } from "react-icons/fa6";
-import { vintageRadio } from "./radio-audio";
+import { toast } from "sonner";
+import { vintageRadio, type RadioStatus } from "./radio-audio";
 import { parseProjectImages } from "@/lib/project-images";
 import { RollingNumber, StaggerContainer, StaggerItem } from "@/components/ui/motion-primitives";
 import { cn } from "@/lib/utils";
@@ -123,6 +125,7 @@ export function RetroStudio25D({
   const [scene, setScene] = useState<RetroSceneId>("desk");
   const [isZoomingToMonitor, setIsZoomingToMonitor] = useState(false);
   const [isRadioPlaying, setIsRadioPlaying] = useState(false);
+  const [radioStatus, setRadioStatus] = useState<RadioStatus>("idle");
   const [sfxEnabled, setSfxEnabled] = useState(true);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const [projIndex, setProjIndex] = useState(0);
@@ -146,6 +149,28 @@ export function RetroStudio25D({
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
 
   const studioBg = isNoirMode ? "/studio/retro-desk-creepy.jpg" : STUDIO_BG_MAP[timeOfDay];
+
+  // Sync CMS radio track settings (YouTube or Audio URL) into the audio engine
+  useEffect(() => {
+    vintageRadio.configureUrls({
+      normalUrl: settings?.radioNormalUrl,
+      noirUrl: settings?.radioNoirUrl,
+      sameTrack: settings?.radioSameTrack,
+    });
+  }, [settings?.radioNormalUrl, settings?.radioNoirUrl, settings?.radioSameTrack]);
+
+  useEffect(() => {
+    return vintageRadio.subscribeStatus((status) => {
+      setRadioStatus(status);
+      if (status === "fallback") {
+        toast.info(
+          isEn
+            ? "YouTube embed blocked by owner — switched to built-in studio audio."
+            : "Embed YouTube diblokir pemilik video — beralih ke audio bawaan studio."
+        );
+      }
+    });
+  }, [isEn]);
 
   // Sync studio clock, window lighting, and live session timer every second
   useEffect(() => {
@@ -337,11 +362,23 @@ export function RetroStudio25D({
               : "bg-zinc-950/80 text-zinc-200 border-white/15 hover:border-[#FACC15]/60"
           )}
         >
-          {isRadioPlaying ? <Music className="w-3 h-3 animate-pulse" /> : <VolumeX className="w-3 h-3" />}
-          <span>RADIO</span>
+          {radioStatus === "loading" ? (
+            <Loader2 className="w-3 h-3 animate-spin" />
+          ) : isRadioPlaying ? (
+            <Music className="w-3 h-3 animate-pulse" />
+          ) : (
+            <VolumeX className="w-3 h-3" />
+          )}
+          <span>
+            {radioStatus === "loading"
+              ? isEn ? "RADIO..." : "MEMUAT..."
+              : isRadioPlaying
+                ? `RADIO • ${vintageRadio.getTrackLabel(isEn)}`
+                : "RADIO"}
+          </span>
         </button>
 
-        {isRadioPlaying && !isNoirMode && (
+        {isRadioPlaying && !isNoirMode && !vintageRadio.hasCustomTrackForMode("normal") && (
           <button
             type="button"
             onClick={async () => {
